@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: https://grist.numerique.gouv.fr https://docs.getgrist.com; worker-src blob:; child-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://grist.numerique.gouv.fr https://docs.getgrist.com; font-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vérificateur SOFIA v3.2.0-pre-alpha6 — EAFC Créteil</title>
+<title>Vérificateur SOFIA v3.2.0-pre-alpha6.1 — EAFC Créteil</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
 <style>
 /* Vérificateur SOFIA v3.1 — feuille de style unique (palette héritée de la v2, polices système, aucune ressource distante) */
@@ -702,7 +702,7 @@ button.stat-tile:hover{border-color:var(--accent)}
   <div class="banner-wrap" role="img" aria-label="EAFC Créteil — École Académique de la Formation Continue"><div class="banner-left"></div></div>
   <div class="appbar">
     <span class="appbar-title">Vérificateur des candidatures SOFIA</span>
-    <span class="appbar-meta" title="Version 3.2.0-pre-alpha6 · traitement 100 % local, aucune connexion requise">v3.2.0-pre-alpha6 · 100 % local</span>
+    <span class="appbar-meta" title="Version 3.2.0-pre-alpha6.1 · traitement 100 % local, aucune connexion requise">v3.2.0-pre-alpha6.1 · 100 % local</span>
   </div>
 </header>
 
@@ -764,7 +764,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6';
+  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.1';
   g.SV.MODEL_VERSION = 3; // 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
@@ -1491,6 +1491,16 @@ var SV = (function (g) {
     return info;
   }
 
+  /** v3.2.0-pre-alpha6.1 (30/11/2026) : référent(e)s d'un offreur co-tenu, « NOM Prénom / NOM Prénom » dans Codes_offreurs
+   *  (vraie co-titularité, ou titulaire provisoire en attendant l'équipement d'une collègue). */
+  function ingNoms(ref) { return SV.str(ref).split('/').map(function (x) { return x.trim(); }).filter(function (x) { return !!x; }); }
+  /** Vrai si `nom` est l'un des référent(e)s de `ref`, ou `ref` lui-même (nom composé choisi dans une version antérieure). */
+  function ingInclut(ref, nom) {
+    if (!ref || !nom) return false;
+    var n = SV.norm(nom);
+    return SV.norm(ref) === n || ingNoms(ref).some(function (x) { return SV.norm(x) === n; });
+  }
+  SV.ingNoms = ingNoms; SV.ingInclut = ingInclut;
   SV.buildIndexes = buildIndexes; SV.getIngenieur = getIngenieur; SV.moduleInfo = moduleInfo;
   SV.groupOf = groupOf; SV.rowGroup = rowGroup; SV.rowDur = rowDur;
 })(SV);
@@ -2552,7 +2562,8 @@ var SV = (function (g) {
     var byIng = {};
     persons.forEach(function (p) {
       var ings = p.ingenieurs.length ? p.ingenieurs : ['(sans ingénieur(e) référent(e))'];
-      ings.forEach(function (ing) { (byIng[ing] = byIng[ing] || []).push(p); });
+      // v3.2.0-pre-alpha6.1 : une personne est rangée sous chaque référent(e) d'un offreur co-tenu, une seule fois
+      ings.forEach(function (ing) { var ns = SV.ingNoms ? SV.ingNoms(ing) : [ing]; (ns.length ? ns : [ing]).forEach(function (x) { var a = byIng[x] = byIng[x] || []; if (a.indexOf(p) === -1) a.push(p); }); });
     });
     var underModules = [];
     eff.forEach(function (e) {
@@ -3619,7 +3630,7 @@ var SV = (function (g) {
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6';
+  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.1';
   g.SV.MODEL_VERSION = 3; // 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
@@ -4346,6 +4357,16 @@ var SV = (function (g) {
     return info;
   }
 
+  /** v3.2.0-pre-alpha6.1 (30/11/2026) : référent(e)s d'un offreur co-tenu, « NOM Prénom / NOM Prénom » dans Codes_offreurs
+   *  (vraie co-titularité, ou titulaire provisoire en attendant l'équipement d'une collègue). */
+  function ingNoms(ref) { return SV.str(ref).split('/').map(function (x) { return x.trim(); }).filter(function (x) { return !!x; }); }
+  /** Vrai si `nom` est l'un des référent(e)s de `ref`, ou `ref` lui-même (nom composé choisi dans une version antérieure). */
+  function ingInclut(ref, nom) {
+    if (!ref || !nom) return false;
+    var n = SV.norm(nom);
+    return SV.norm(ref) === n || ingNoms(ref).some(function (x) { return SV.norm(x) === n; });
+  }
+  SV.ingNoms = ingNoms; SV.ingInclut = ingInclut;
   SV.buildIndexes = buildIndexes; SV.getIngenieur = getIngenieur; SV.moduleInfo = moduleInfo;
   SV.groupOf = groupOf; SV.rowGroup = rowGroup; SV.rowDur = rowDur;
 })(SV);
@@ -5407,7 +5428,8 @@ var SV = (function (g) {
     var byIng = {};
     persons.forEach(function (p) {
       var ings = p.ingenieurs.length ? p.ingenieurs : ['(sans ingénieur(e) référent(e))'];
-      ings.forEach(function (ing) { (byIng[ing] = byIng[ing] || []).push(p); });
+      // v3.2.0-pre-alpha6.1 : une personne est rangée sous chaque référent(e) d'un offreur co-tenu, une seule fois
+      ings.forEach(function (ing) { var ns = SV.ingNoms ? SV.ingNoms(ing) : [ing]; (ns.length ? ns : [ing]).forEach(function (x) { var a = byIng[x] = byIng[x] || []; if (a.indexOf(p) === -1) a.push(p); }); });
     });
     var underModules = [];
     eff.forEach(function (e) {
@@ -8251,7 +8273,7 @@ var SV = (function (g) {
   ui.decideurOptions = function (selected) {
     var st = S(), names = [], seen = {};
     if (st.source && st.source.model.ingMap) {
-      Object.keys(st.source.model.ingMap).forEach(function (k) { var n = String(st.source.model.ingMap[k]).trim(); if (n && !seen[n]) { seen[n] = true; names.push(n); } });
+      Object.keys(st.source.model.ingMap).forEach(function (k) { SV.ingNoms(st.source.model.ingMap[k]).forEach(function (n) { if (n && !seen[n]) { seen[n] = true; names.push(n); } }); }); // v3.2.0-pre-alpha6.1 : co-titularités
     }
     if (selected && !seen[selected]) names.push(selected);
     names.sort(function (a, b) { return a.localeCompare(b, 'fr', { sensitivity: 'base' }); });
@@ -8628,7 +8650,7 @@ var SV = (function (g) {
   function sortedModules() {
     var st = S(), f = st.ui.dashFilter, dec = SV.norm(st.settings.decideur);
     var list = st.modules.filter(function (m) {
-      if (f === 'mine') return dec && SV.norm(m.ingenieur) === dec;
+      if (f === 'mine') return dec && SV.ingInclut(m.ingenieur, dec); // v3.2.0-pre-alpha6.1 : co-titularités
       if (f === 'a-traiter' || f === 'en-cours' || f === 'termine') return m.stats.status === f;
       if (f === 'unknown') return !m.code;
       return true;
@@ -8743,7 +8765,7 @@ var SV = (function (g) {
     var f = st.ui.dashFilter, dec = st.settings.decideur;
     var chip = function (key, label, n) { return '<button type="button" class="chip' + (f === key ? ' active' : '') + '" data-action="dash-filter" data-key="' + key + '">' + label + '<span class="n">' + n + '</span></button>'; };
     var counts = { all: st.modules.length, mine: 0, 'a-traiter': 0, 'en-cours': 0, termine: 0, unknown: 0 };
-    st.modules.forEach(function (m) { counts[m.stats.status] = (counts[m.stats.status] || 0) + 1; if (dec && SV.norm(m.ingenieur) === SV.norm(dec)) counts.mine++; if (!m.code) counts.unknown++; });
+    st.modules.forEach(function (m) { counts[m.stats.status] = (counts[m.stats.status] || 0) + 1; if (dec && SV.ingInclut(m.ingenieur, dec)) counts.mine++; if (!m.code) counts.unknown++; });
     var nChecked = st.modules.filter(function (m) { return st.ui.moduleChecks[m.id]; }).length;
     var next = nextModule();
     var h = '<div class="card"><div class="mods-h"><div class="l"><h2>Modules</h2>' + chip('all', 'Tous', counts.all) + (dec ? chip('mine', 'Mes modules', counts.mine) : '') + chip('a-traiter', 'À traiter', counts['a-traiter']) +
@@ -9522,7 +9544,7 @@ var SV = (function (g) {
       if (c.message) h += '<div class="fd-msg msg' + (c.messageRead ? '' : ' unread') + '" data-action="drawer-msg" data-module="' + esc(m.id) + '" title="Message du candidat">' + (c.messageRead ? '' : '<span class="unread-tag">Non lu · </span>') + esc(c.message) + '</div>';
     });
     if (pr) {
-      var me = st.settings.decideur, others = pr.ingenieursOuverts.filter(function (i) { return i !== me; });
+      var me = st.settings.decideur, others = pr.ingenieursOuverts.filter(function (i) { return !SV.ingInclut(i, me) && i !== me; }); // v3.2.0-pre-alpha6.1
       if (pr.priority && !pr.priority.loaded) h += '<div class="small muted"><span class="prio-tag">PRIORITÉ</span> ' + (pr.priority.ingenieur ? 'chez <b class="t-accent">' + esc(pr.priority.ingenieur) + '</b> : ' : 'hors de vos modules : ') + '<b class="t-accent">' + esc(pr.priority.code) + (pr.priority.glib ? ' · ' + esc(pr.priority.glib) : '') + '</b> ' + esc(pr.priority.lib) + (pr.priority.dur !== null ? ' (' + ui.fmtH(pr.priority.dur) + ' h)' : '') + ' · potentiel ' + pr.priority.potentiel + ' pour un seuil de ' + pr.priority.seuil + (pr.priority.manque > 0 ? ', il manque ' + pr.priority.manque : '') + '</div>';
       if (others.length) h += '<div class="small muted">À négocier avec ' + others.map(function (i) { var cs = pr.candidatures.filter(function (c) { return c.ingenieur === i && !c.closed; }); return '<b class="t-accent">' + esc(i) + '</b>' + (cs.length ? ' (' + cs.map(function (c) { return esc(c.code) + (c.dur !== null ? ', ' + ui.fmtH(c.dur) + ' h' : ''); }).join(' ; ') + ')' : ''); }).join(' · ') + '</div>';
       else if (!pr.priority && st.seuils) h += '<div class="small muted">' + (pr.closedCount ? 'Toutes ses formations en attente au seuil connu sont fermées.' : 'Seuil inconnu pour les offreurs de ses candidatures en attente.') + '</div>';
@@ -10223,7 +10245,7 @@ var SV = (function (g) {
   /** Candidature en attente sur deux lignes : identité du stage, puis effectifs en clair. */
   function candLine(c, ctxIng) {
     var dec = c.decision !== 'En attente' ? ' <span class="dec-chip ' + (c.decision === 'Oui' ? 'dec-oui' : 'dec-non') + '" title="' + (c.decisionSource === 'consolide' ? 'Décision lue dans le consolidé Grist' : 'Décision prise dans l\'outil') + (c.decideur ? ' par ' + esc(c.decideur) : '') + '">' + (c.decision === 'Oui' ? '✓ ' : '✗ ') + esc(c.decision) + (c.decisionSource === 'consolide' && c.decideur ? ' · ' + esc(c.decideur) : '') + '</span>' : '';
-    var me = ctxIng && c.ingenieur === ctxIng;
+    var me = !!ctxIng && SV.ingInclut(c.ingenieur, ctxIng); // v3.2.0-pre-alpha6.1
     return '<div class="cand-line' + (c.priority ? ' prio' : c.closed ? ' closed' : '') + (local.module && c.code === local.module ? ' focus' : '') + '">' +
       '<div class="cgrid cl-main">' +
       '<span class="tagc">' + (c.priority ? '<span class="prio-tag">PRIORITÉ</span>' : c.closed ? '<span class="closed-tag">FERMÉE</span>' : '') + '</span>' +
@@ -10240,7 +10262,7 @@ var SV = (function (g) {
         : ' retenues dans SOFIA') + ' · limite ' + (S().settings.threshold || 24) + ' h';
   }
   function personRow(p, ctxIng) {
-    var others = p.ingenieursOuverts.filter(function (i) { return i !== ctxIng; });
+    var others = p.ingenieursOuverts.filter(function (i) { return !(ctxIng && SV.ingInclut(i, ctxIng)); }); // v3.2.0-pre-alpha6.1
     var cands = p.candidatures.slice().sort(function (a, b) { return (b.priority ? 1 : 0) - (a.priority ? 1 : 0) || (a.closed ? 1 : 0) - (b.closed ? 1 : 0); });
     return '<div class="board-person" data-key="' + esc(p.key) + '">' +
       '<div class="bp-who"><div class="bp-name"><span class="nm" title="' + esc(p.nom + ' ' + p.prenom) + '">' + esc(p.nom) + ' <span>' + esc(p.prenom) + '</span></span>' +
@@ -10311,7 +10333,7 @@ var SV = (function (g) {
       if (local.ing === null) local.ing = (st.settings.decideur && n.byIng[st.settings.decideur]) ? st.settings.decideur : 'all';
       if (local.ing !== 'all' && !n.byIng[local.ing]) local.ing = 'all';
       var q = SV.norm(local.search);
-      var othersOf = function (p, ing) { return p.ingenieursOuverts.filter(function (i) { return i !== ing; }); };
+      var othersOf = function (p, ing) { return p.ingenieursOuverts.filter(function (i) { return !(ing && SV.ingInclut(i, ing)); }); }; // v3.2.0-pre-alpha6.1
       /** `scope` est passé explicitement pour pouvoir compter les trois périmètres sans changer l'état courant.
        *  « Seul(e) » : aucun(e) autre référent(e) que celui du tableau affiché ; sans tableau choisi, un(e) seul(e) en tout. */
       var matches = function (p, ing, scope) {
@@ -10375,7 +10397,7 @@ var SV = (function (g) {
         if (matches(p, scopeIng, 'multi')) nScopeMulti++;
         if (matches(p, scopeIng, 'solo')) nScopeSolo++;
       });
-      var under = n.underModules.filter(function (m) { return local.ing === 'all' || m.ingenieur === local.ing; });
+      var under = n.underModules.filter(function (m) { return local.ing === 'all' || SV.ingInclut(m.ingenieur, local.ing); }); // v3.2.0-pre-alpha6.1
       // « 492 sur 1259 » quand un filtre masque une partie du total ; le seul total quand tout est affiché
       var tileNums = function (total, shown) { return shown === total ? { n: ui.fmtN(total) } : { n: ui.fmtN(shown), of: ui.fmtN(total) }; };
       var tileTitle = function (base, total, shown, f) { return base + (shown === total ? '' : ' — ' + ui.fmtN(shown) + ' ' + f + ' avec les filtres en cours, sur ' + ui.fmtN(total) + ' au total'); };
@@ -10408,7 +10430,7 @@ var SV = (function (g) {
         var fm = modMap[local.module], fpersons = filt(scopePersons, local.ing === 'all' ? null : local.ing);
         var fc = null; fpersons.some(function (p) { return p.candidatures.some(function (c) { if (c.code === local.module) { fc = c; return true; } return false; }); });
         var withCount = {};
-        fpersons.forEach(function (p) { var ctx = local.ing === 'all' ? (fc ? fc.ingenieur : '') : local.ing; p.ingenieursOuverts.forEach(function (i) { if (i !== ctx) withCount[i] = (withCount[i] || 0) + 1; }); });
+        fpersons.forEach(function (p) { var ctx = local.ing === 'all' ? (fc ? fc.ingenieur : '') : local.ing; p.ingenieursOuverts.forEach(function (i) { if (!(ctx && SV.ingInclut(i, ctx))) withCount[i] = (withCount[i] || 0) + 1; }); }); // v3.2.0-pre-alpha6.1
         var withNames = Object.keys(withCount).sort(function (a, b) { return withCount[b] - withCount[a] || a.localeCompare(b, 'fr'); });
         h += '<div class="card board-focus"><div class="card-h"><h3><span class="t-accent">' + esc(local.module) + '</span> ' + esc(fm.lib || '') + '</h3><span class="sub">' + ui.plural(fpersons.length, 'candidat à négocier', 'candidats à négocier') +
           (fc ? ' · ' + effText(fc, { places: true }) + (fc.ingenieur ? ' · ' + esc(fc.ingenieur) : '') : '') + '</span>' +

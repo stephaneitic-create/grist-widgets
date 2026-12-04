@@ -11484,7 +11484,8 @@ var SV = (function (g) {
     t: { etat: 'Decisions_etat', journal: 'Decisions_journal', motifs: 'Motifs_refus', corr: 'Corrections_identites' },
     c: { cle: 'Cle_decision', mail: 'Courriel', nom: 'Nom', prenom: 'Prenom', code: 'Code_module', session: 'Session', groupe: 'Groupe',
       duree: 'Duree_module', decision: 'Decision', motif: 'Motif', origine: 'Origine_motif', version: 'Version', auteur: 'Auteur',
-      auteurMail: 'Auteur_courriel', horo: 'Horodatage', campagne: 'Campagne', operation: 'Operation', avant: 'Decision_avant', vue: 'Version_vue' },
+      auteurMail: 'Auteur_courriel', horo: 'Horodatage', campagne: 'Campagne', operation: 'Operation', avant: 'Decision_avant', vue: 'Version_vue',
+      disc: 'Discipline', libelle: 'Libelle_module', offreur: 'Offreur' }, // v3.2.0-pre-alpha6.3 (C18) : Decisions_etat seul consolidé
     obligatoires: ['cle', 'mail', 'nom', 'prenom', 'code', 'decision', 'motif', 'version'],
     m: { code: 'Code', libelle: 'Libelle', ordre: 'Ordre', actif: 'Actif' },
     k: { nom: 'Nom', prenom: 'Prenom', mail: 'Courriel', comm: 'Commentaire' },
@@ -11785,6 +11786,7 @@ var SV = (function (g) {
     var mail = c && c.mail ? String(c.mail).trim().toLowerCase() : '';
     var cle = mail ? mail + '|' + code : 'sans-courriel:' + pk + '|' + SV.norm(c && c.disc || '') + '|' + code;
     return { m: m, c: c, pk: pk, code: code, mail: mail, cle: cle, nom: c ? c.nom2 : p[0], prenom: c ? c.prenom2 : p[1],
+      disc: c ? str(c.disc) : '', libelle: str(m.lib), offreur: str(m.offreur) || str(m.lib).substring(0, 3), // v3.2.0-pre-alpha6.3 (C18)
       session: str(m.session), groupe: str(m.groupe), duree: c && typeof c.dureeCeModule === 'number' ? c.dureeCeModule : (typeof m.dureeModule === 'number' ? m.dureeModule : null) };
   }
   /** Ligne Grist correspondant à une décision : même clé, sinon même nom et module avec un courriel compatible
@@ -11894,6 +11896,7 @@ var SV = (function (g) {
       f[C.motif] = s.val === 'Non' ? (motifIsRef ? motifRef(s.cur.motif) : s.cur.motif) : (motifIsRef ? 0 : '');
       f[C.origine] = s.val === 'Non' ? choice(T.etat, 'origine', s.cur.motifOrigine === 'calcule' ? CFG.choix.calcule : CFG.choix.saisi) : null;
       f[C.version] = s.version; f[C.campagne] = CFG.campagne;
+      f[C.disc] = s.ctx.disc; f[C.libelle] = s.ctx.libelle; f[C.offreur] = s.ctx.offreur; // v3.2.0-pre-alpha6.3 (C18)
       var fe = filterFields(T.etat, f);
       if (s.r) { upd.push(fe); updIds.push(s.r.id); } else add.push(fe);
       if (D.schema[T.journal]) {

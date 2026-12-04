@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: https://grist.numerique.gouv.fr https://docs.getgrist.com; worker-src blob:; child-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://grist.numerique.gouv.fr https://docs.getgrist.com; font-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vérificateur SOFIA v3.2.0-pre-alpha6.2 — EAFC Créteil</title>
+<title>Vérificateur SOFIA v3.2.0-pre-alpha6.3 — EAFC Créteil</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
 <style>
 /* Vérificateur SOFIA v3.1 — feuille de style unique (palette héritée de la v2, polices système, aucune ressource distante) */
@@ -291,6 +291,8 @@ button.stat-tile:hover{border-color:var(--accent)}
 .gauge .g-base{background:var(--accent)}
 .gauge .g-base.ko{background:var(--ko)}
 .gauge .g-conv{background:var(--muted)}
+body.sv-recalcul .seg[data-key] button{opacity:.4;cursor:progress}
+.gauge .g-acq{background:#8fb3d1}
 .gauge .g-over{background:var(--ko)}
 .gauge .g-add{background:repeating-linear-gradient(135deg,var(--accent) 0 2px,transparent 2px 4px)}
 .gauge .g-add.ko{background:repeating-linear-gradient(135deg,var(--ko) 0 2px,transparent 2px 4px)}
@@ -300,6 +302,7 @@ button.stat-tile:hover{border-color:var(--accent)}
 .legend i{display:inline-block;width:18px;height:8px;border-radius:2px;background:var(--accent)}
 .legend i.ko{background:var(--ko)}
 .legend i.conv{background:var(--muted)}
+.legend i.acq{background:#8fb3d1}
 .legend i.add{background:repeating-linear-gradient(135deg,var(--accent) 0 2px,transparent 2px 4px)}
 .legend i.mark{width:2px;height:12px;border-radius:0;background:var(--ink)}
 
@@ -702,7 +705,7 @@ button.stat-tile:hover{border-color:var(--accent)}
   <div class="banner-wrap" role="img" aria-label="EAFC Créteil — École Académique de la Formation Continue"><div class="banner-left"></div></div>
   <div class="appbar">
     <span class="appbar-title">Vérificateur des candidatures SOFIA</span>
-    <span class="appbar-meta" title="Version 3.2.0-pre-alpha6.2 · traitement 100 % local, aucune connexion requise">v3.2.0-pre-alpha6.2 · 100 % local</span>
+    <span class="appbar-meta" title="Version 3.2.0-pre-alpha6.3 · traitement 100 % local, aucune connexion requise">v3.2.0-pre-alpha6.3 · 100 % local</span>
   </div>
 </header>
 
@@ -764,8 +767,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.2';
-  g.SV.MODEL_VERSION = 3; // 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
+  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.3';
+  g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
 
@@ -1007,6 +1010,37 @@ var SV = (function (g) {
     return v == null ? '' : v;
   }
 
+  /** v3.2.0-pre-alpha6.3 (R2) : colonne de la date de préinscription dans l'onglet Candidatures individuelles (-1 si absente). */
+  function ciDateCol(header) {
+    var h = header || [];
+    for (var j = 0; j < h.length; j++) if (/^preinscription\s*:\s*date/.test(SV.norm(h[j]))) return j;
+    return -1;
+  }
+  /** Jour d'une date en numéro de série Excel (entier) : nombre Excel, objet Date, texte AAAA-MM-JJ ou JJ/MM/AAAA ; null sinon. */
+  function ymd(y, mo, d) { return Math.round((Date.UTC(y, mo - 1, d) - Date.UTC(1899, 11, 30)) / 864e5); }
+  function dayNum(v) {
+    if (v === null || v === undefined || v === '') return null;
+    if (typeof v === 'number') return isNaN(v) ? null : Math.floor(v);
+    if (v instanceof Date) return isNaN(v.getTime()) ? null : ymd(v.getFullYear(), v.getMonth() + 1, v.getDate());
+    var s = String(v).trim(), m;
+    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) return ymd(+m[1], +m[2], +m[3]);
+    if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s))) return ymd(+m[3], +m[2], +m[1]);
+    if (/^\d+(\.\d+)?$/.test(s)) return Math.floor(parseFloat(s));
+    return null;
+  }
+  /** Jour de préinscription d'une ligne CI (null : colonne absente du modèle ou cellule vide). */
+  function ciDay(table, row) {
+    if (!table || typeof table.dateIdx !== 'number' || table.dateIdx < 0) return null;
+    return dayNum(cell(table, row, table.dateIdx));
+  }
+  /** Ligne de la campagne 1 (R2) : gel actif (G) avec un jour de gel, préinscription datée de ce jour ou d'avant.
+   *  Une ligne sans date n'est jamais écartée (on ne perd pas d'heures). Dans le worker, G est toujours nul. */
+  function rowIsC1(src, row, G) {
+    if (!G || typeof G.jourGel !== 'number' || !src || !src.ci) return false;
+    var j = ciDay(src.ci, row);
+    return j !== null && j <= G.jourGel;
+  }
+
   /** Lecture d'un classeur "Source GAIA-SOFIA" → modèle compact. `progress(pct, label)` optionnel. */
   function parseSource(wb, colMap, progress) {
     var ci = resolveColMap(colMap);
@@ -1023,7 +1057,11 @@ var SV = (function (g) {
       var wantedCI = SV.KEEP.concat([SV.FIXED.CI_DISP_LIB, SV.FIXED.CI_MOD_CODE],
         [ci.f1_nom, ci.f1_prenom, ci.f1_civ, ci.f1_mail, ci.f1_disc, ci.f1_etab, ci.f1_dur, ci.f1_statut,
           ci.f1_modcode, ci.f1_modlib, ci.f1_sessid, ci.f1_disp, ci.f1_modal]);
+      var iDateCI = ciDateCol(rowsCI[0]); // v3.2.0-pre-alpha6.3 (R2) : date de préinscription, repérée par l'en-tête
+      if (iDateCI >= 0) wantedCI = wantedCI.concat([iDateCI]);
+      else warnings.push('Candidatures individuelles : colonne « Préinscription : date et heure » introuvable, les préinscriptions de la campagne 1 ne pourront pas être écartées du total');
       model.ci = compactTable(rowsCI, wantedCI);
+      model.ci.dateIdx = iDateCI;
       model.ci.rawCount = rowsCI.length - 1;
       annuaireAdd(model, rowsCI, 'CI', ci.f1_nom, ci.f1_prenom, ci.f1_mail, ci.f1_disc); // v3.2.0-pre-alpha6
     }
@@ -1318,6 +1356,7 @@ var SV = (function (g) {
 
   SV.resolveColMap = resolveColMap; SV.isCP50Lib = isCP50Lib; SV.sheetRows = sheetRows;
   SV.compactTable = compactTable; SV.cell = cell; SV.parseSource = parseSource;
+  SV.dayNum = dayNum; SV.ciDay = ciDay; SV.rowIsC1 = rowIsC1; // v3.2.0-pre-alpha6.3 (R2)
   SV.parseModuleFile = parseModuleFile; SV.parseModuleFilename = parseModuleFilename; SV.parseCapacityFile = parseCapacityFile; SV.parseSeuilsFile = parseSeuilsFile; SV.normalizeSeuils = normalizeSeuils;
   SV.normGroupe = normGroupe; SV.capKey = capKey; SV.capacityFor = capacityFor; SV.normalizeCapacites = normalizeCapacites;
   SV.moduleId = moduleId; SV.buildIdSegment = buildIdSegment;
@@ -1551,6 +1590,8 @@ var SV = (function (g) {
       var statutVal = parseFloat(SV.cell(ci, r, cm.f1_statut));
       var modCodeK = SV.str(SV.cell(ci, r, cm.f1_modcode)).trim();
       if (isNaN(durVal)) continue;
+      // v3.2.0-pre-alpha6.3 (R2) : préinscription de la campagne 1 hors du module affiché : remplacée par le gel
+      if (G && SV.rowIsC1(src, r, G) && !(opts && opts.curModule && modCodeK === opts.curModule)) { out.c1Ecartees = (out.c1Ecartees || 0) + 1; continue; }
       if (rd.group) { if (seenGroups[rd.group.key]) continue; }
       if (idx.cp50Codes.has(modCodeK)) { out.cp50 += durVal; if (rd.group) seenGroups[rd.group.key] = true; continue; }
       if (G) {
@@ -1564,7 +1605,8 @@ var SV = (function (g) {
     }
     if (gp) {
       var acq = 0;
-      Object.keys(gp.byModule).forEach(function (mc) { if (!G.exempt[mc] && !idx.cp50Codes.has(mc)) acq += gp.byModule[mc]; });
+      out.acquisMods = []; // v3.2.0-pre-alpha6.3
+      Object.keys(gp.byModule).forEach(function (mc) { if (!G.exempt[mc] && !idx.cp50Codes.has(mc)) { acq += gp.byModule[mc]; out.acquisMods.push(mc); } });
       out.total += acq; out.acquis = acq;
     }
     return out;
@@ -1599,6 +1641,7 @@ var SV = (function (g) {
     var cm = idx.cm, ci = src.ci, gaia = src.gaia, F = SV.FIXED;
     var excl = discExclusionSet(settings.discExclusions);
     var hoursOpts = { excludeCancelled: !!settings.excludeCancelledInTotal };
+    hoursOpts.curModule = String(modCode).trim(); // v3.2.0-pre-alpha6.3 (R2)
     var results = [];
     for (var i = 0; i < f2rows.length; i++) {
       var row = f2rows[i];
@@ -1675,6 +1718,7 @@ var SV = (function (g) {
         h.total = totalHeuresGAIA;
         h.gelId = { mails: mail ? [String(mail).trim().toLowerCase()] : [], discs: disc ? [SV.norm(disc)] : [] };
         if (typeof SV.gelAcquis === 'function') { var ga = SV.gelAcquis(key, h.gelId); if (ga) { h.total += ga; h.acquis = ga; } }
+        if (typeof SV.gelModules === 'function') h.acquisMods = Object.keys(SV.gelModules(key, h.gelId)); // v3.2.0-pre-alpha6.3
       }
 
       var secteur = '';
@@ -1687,7 +1731,8 @@ var SV = (function (g) {
         personKey: key, modCode: modCode,
         nom2: nom2, prenom2: prenom2, nomAff: nomAff, prenomAff: prenomAff,
         civ: civ, mail: mail, disc: disc, etab: etab, affectation: row.affectation || '',
-        heuresConvoquees: h.convoquees, totalHeures: h.total, acquis: h.acquis || 0, gelId: h.gelId || null, heuresCP50: h.cp50,
+        heuresConvoquees: h.convoquees, totalHeures: h.total, acquis: h.acquis || 0, gelId: h.gelId || null,
+        acquisMods: h.acquisMods || [], acquisCeModule: !!(h.acquisMods && h.acquisMods.indexOf(String(modCode).trim()) !== -1), // v3.2.0-pre-alpha6.3 heuresCP50: h.cp50,
         grade: grade, isFSTP: idx.fstpSet.has(key), isNeo: idx.neoSet.has(key), isPrepaConcours: idx.prepaSet.has(key),
         foundCI: !!foundCI, foundGAIA: !!foundGAIA, notInAny: notInAny, notInCI: notInCI, notInGAIA: notInGAIA,
         message: row.message || '', gaiaOnly: gaiaOnly, secteurGAIA: secteurGAIA, secteur: secteur,
@@ -1709,6 +1754,7 @@ var SV = (function (g) {
       var loadedCodes = modules.map(function (m) { return m.code; });
       SV.consolideFor(consolide, cand.personKey, loadedCodes).forEach(function (e) {
         if (e.value !== 'Oui' || idx.cp50Codes.has(e.modCode) || seen[e.modCode]) return;
+        if (cand.acquisMods && cand.acquisMods.indexOf(e.modCode) !== -1) return; // v3.2.0-pre-alpha6.3 : déjà dans l'acquis (R1)
         seen[e.modCode] = true;
         var onMod = hoursOnModule(src, idx, cand.personKey, e.modCode);
         total += onMod.n ? onMod.pending : 0;
@@ -1719,6 +1765,7 @@ var SV = (function (g) {
       if (!m.code || seen[m.code]) continue;
       seen[m.code] = true;
       if (idx.cp50Codes.has(m.code)) continue;
+      if (cand.acquisMods && cand.acquisMods.indexOf(m.code) !== -1) continue; // v3.2.0-pre-alpha6.3 : déjà dans l'acquis (R1)
       var d = decisions[SV.decisionKey(cand.personKey, m.code)];
       var yes = (d && d.value === 'Oui') || (ifYesOn && m.code === ifYesOn);
       if (!yes) continue;
@@ -1816,13 +1863,18 @@ var SV = (function (g) {
   }
 
   /** Fiche complète d'une personne (clé normalisée). */
-  function viewerData(key, src, idx, settings) {
+  function viewerData(key, src, idx, settings, vopts) {
+    var curModule = vopts && vopts.curModule ? String(vopts.curModule).trim() : ''; // v3.2.0-pre-alpha6.3
     var cm = idx.cm, ci = src.ci, gaia = src.gaia, F = SV.FIXED;
     var ciRows = idx.ciByPerson.get(key) || [];
     var gaiaRows = idx.gaiaByPerson.get(key) || [];
     var gaiaOnly = ciRows.length === 0 && gaiaRows.length > 0;
     var names = idx.personNames.get(key) || { nom: key.split('|')[0], prenom: key.split('|')[1] || '' };
     var warnings = [];
+    // v3.2.0-pre-alpha6.3 : gel actif, l'acquis de la campagne 1 entre dans le total de la fiche et ses modules sortent du simulateur ;
+    // les préinscriptions de la campagne 1 (R2) ne comptent plus : même total que le tableau du module
+    var G = typeof SV.gelActive === 'function' ? SV.gelActive() : null;
+    var acqMods = G && typeof SV.gelModules === 'function' ? SV.gelModules(key, SV.gelIdent(src, idx, ciRows)) : {};
 
     // --- Modules GAIA (filtre col N = "AVEC CANDIDATURE INDIVIDUELLE") ---
     var modulesMap = {}, modulesOrder = [], nbGAIA = 0;
@@ -1856,25 +1908,26 @@ var SV = (function (g) {
       var rd = SV.rowDur(src, idx, r), dur = rd.dur;
       if (rd.group) { if (seenGroups[rd.group.key]) continue; seenGroups[rd.group.key] = true; }
       var sess = { code: scode, lib: slib, sessId: sessId, dur: isNaN(dur) ? null : dur, durSession: isNaN(durOwn) ? null : durOwn, modal: modal,
-        statut: isNaN(statut) ? null : statut, ingenieur: SV.getIngenieur(src, slib), group: rd.group };
+        statut: isNaN(statut) ? null : statut, ingenieur: SV.getIngenieur(src, slib), group: rd.group,
+        c1: !!(G && SV.rowIsC1(src, r, G) && scode !== curModule), acquis: acqMods[scode] !== undefined }; // v3.2.0-pre-alpha6.3
       sess.statutLabel = statutLabel(sess.statut); sess.statutClass = statutClass(sess.statut);
       if (modulesMap[scode]) modulesMap[scode].sessions.push(sess); else orphelines.push(sess);
     }
     if (nbGAIA === 0 && nbCI === 0) return { key: key, names: names, empty: true, warnings: ['Aucune donnée trouvée dans les fichiers source.'] };
     if (nbGAIA === 0) warnings.push(gaiaRows.length
       ? 'Aucune candidature individuelle dans GAIA (seulement du public désigné ou des candidatures collectives, hors quota) : les sessions viennent des préinscriptions SOFIA'
-      : 'Absente de GAIA : les sessions viennent des préinscriptions SOFIA'); // v3.2.0-pre-alpha6.2
+      : 'Aucune ligne dans GAIA : les sessions viennent des préinscriptions SOFIA'); // v3.2.0-pre-alpha6.2
 
     // --- Récapitulatif heures ---
     var heuresConvoquees = 0, totalHeures = 0;
     var modules = modulesOrder.map(function (c) { return modulesMap[c]; });
     if (gaiaOnly) {
-      modules.forEach(function (m) { if (m.dureeGAIA !== null && !m.isCP50) totalHeures += m.dureeGAIA; });
+      modules.forEach(function (m) { if (m.dureeGAIA !== null && !m.isCP50 && acqMods[m.code] === undefined) totalHeures += m.dureeGAIA; });
     } else {
       modules.forEach(function (m) {
         m.sessions.forEach(function (s) {
           if (s.dur !== null) m.sommeCI += s.dur;
-          if (s.dur !== null && !m.isCP50) {
+          if (s.dur !== null && !m.isCP50 && !s.c1 && !s.acquis) { // v3.2.0-pre-alpha6.3
             totalHeures += s.dur;
             if (s.statut !== null && s.statut >= 3 && s.statut <= 9) heuresConvoquees += s.dur;
           }
@@ -1885,10 +1938,15 @@ var SV = (function (g) {
     // v3.2.0-pre-alpha6.2 : les sessions CI sans module GAIA de candidature individuelle comptent aussi,
     // hors CP50 : même total que le tableau du module (SV.hoursForPerson)
     if (!gaiaOnly) orphelines.forEach(function (so) {
-      if (so.dur === null || idx.cp50Codes.has(so.code)) return;
+      if (so.dur === null || idx.cp50Codes.has(so.code) || so.c1 || so.acquis) return; // v3.2.0-pre-alpha6.3
       totalHeures += so.dur;
       if (so.statut !== null && so.statut >= 3 && so.statut <= 9) heuresConvoquees += so.dur;
     });
+
+    // v3.2.0-pre-alpha6.3 : acquis de la campagne 1 (gel)
+    var acquis = 0, acquisList = [];
+    Object.keys(acqMods).forEach(function (c) { acquis += acqMods[c]; acquisList.push({ code: c, heures: acqMods[c], lib: idx.moduleLib.get(c) || '' }); });
+    totalHeures += acquis;
 
     // --- Sessions orphelines → "Liste des dispositifs" (session exacte, type CI, tous groupes, statut 1..9) ---
     var dispModules = [];
@@ -1914,7 +1972,8 @@ var SV = (function (g) {
           if (dGroup && dGroup.multi) dDur = dGroup.total; else dGroup = null;
           dispModules.push({ code: SV.str(dr[1]).trim(), lib: dLib, dur: isNaN(dDur) ? null : dDur,
             modal: SV.str(dr[6]).trim(), statut: dStatut, isCP50: idx.cp50Codes.has(SV.str(dr[1]).trim()),
-            statutLabel: dispStatutLabel(dStatut), ingenieur: SV.getIngenieur(src, dLib), group: dGroup });
+            statutLabel: dispStatutLabel(dStatut), ingenieur: SV.getIngenieur(src, dLib), group: dGroup,
+            c1: !!so.c1, acquis: acqMods[SV.str(dr[1]).trim()] !== undefined }); // v3.2.0-pre-alpha6.3
         }
       }
     }
@@ -1933,9 +1992,9 @@ var SV = (function (g) {
       if (sdur !== null && !simMap[scode2].isCP50) simMap[scode2].totalDur += sdur;
     }
     modules.forEach(function (m) {
-      m.sessions.forEach(function (s) { if (s.statut !== null && s.statut >= -1 && s.statut <= 2) simAdd(s.code, s.lib, s.dur, s.modal, 'En attente (CI)', 'ci', s.group); });
+      m.sessions.forEach(function (s) { if (s.statut !== null && s.statut >= -1 && s.statut <= 2 && !s.c1 && !s.acquis) simAdd(s.code, s.lib, s.dur, s.modal, 'En attente (CI)', 'ci', s.group); });
     });
-    dispModules.forEach(function (sd) { if (sd.statut >= 1 && sd.statut <= 3) simAdd(sd.code, sd.lib, sd.dur, sd.modal, 'En attente (Dispositif)', 'disp', sd.group); });
+    dispModules.forEach(function (sd) { if (sd.statut >= 1 && sd.statut <= 3 && !sd.c1 && !sd.acquis) simAdd(sd.code, sd.lib, sd.dur, sd.modal, 'En attente (Dispositif)', 'disp', sd.group); });
 
     var disc = '';
     if (ciRows.length) disc = SV.str(SV.cell(ci, ciRows[0], cm.f1_disc));
@@ -1943,6 +2002,7 @@ var SV = (function (g) {
     var discExcluded = !!SV.discExclusionSet(settings && settings.discExclusions)[SV.norm(disc)];
 
     return {
+      acquis: acquis, acquisModules: acquisList, gelActif: !!G, // v3.2.0-pre-alpha6.3
       key: key, names: names, gaiaOnly: gaiaOnly, empty: false, disc: disc, discExcluded: discExcluded,
       modules: modules, orphelines: orphelines, dispModules: dispModules, totalHeuresDisp: totalHeuresDisp,
       heuresConvoquees: heuresConvoquees, totalHeures: totalHeures, nbGAIA: nbGAIA, nbCI: nbCI,
@@ -2094,6 +2154,7 @@ var SV = (function (g) {
         var gpr = G.byPerson[key] && SV.gelPerson ? SV.gelPerson(G.byPerson, key, SV.gelIdent(src, idx, idx.ciByPerson.get(key) || [])) : G.byPerson[key];
         if (G.exempt[modc]) hors = 'EXEMPTÉ (gel)';
         else if (gpr && gpr.byModule[modc] !== undefined) hors = 'DANS L\'ACQUIS (gel)'; // R1 : une heure n'est comptée qu'une fois
+        else if (SV.rowIsC1(src, r, G)) hors = 'CAMPAGNE 1 (gel)'; // v3.2.0-pre-alpha6.3 (R2)
       }
       var p = people.get(key);
       if (!p) {
@@ -2293,12 +2354,13 @@ var SV = (function (g) {
       var dv = function (c) { var d = dec[SV.decisionKey(c.personKey, code)]; return d ? d.value : 'En attente'; };
       var fixed = function (c) { return !!thisRun[SV.decisionKey(c.personKey, code)]; }; // décidé par un autre groupe dans cette passe
       var r = { id: m.id, code: code, groupe: m.groupe || '', lib: m.lib || '', candidates: cands.length, capacity: hasCap ? cap : null, isCP50: isCP50,
-        alreadyOui: 0, alreadyNon: 0, eligible: 0, selected: 0, overHours: 0, prepa: 0, fstp: 0, notFound: 0, overCapacity: 0, setNon: 0, reset: 0 };
+        alreadyOui: 0, alreadyNon: 0, dejaC1: 0, eligible: 0, selected: 0, overHours: 0, prepa: 0, fstp: 0, notFound: 0, overCapacity: 0, setNon: 0, reset: 0 };
       var eligible = [];
       cands.forEach(function (x) {
         var c = x.c, v = dv(c);
         if ((opts.keepExisting || fixed(c)) && v === 'Oui') { r.alreadyOui++; return; }
         if ((opts.keepExisting || fixed(c)) && v === 'Non') { r.alreadyNon++; return; }
+        if (c.acquisCeModule) { r.dejaC1++; return; } // v3.2.0-pre-alpha6.3 : retenu(e) en campagne 1 sur ce module, jamais accepté(e) d'office
         var ok = true;
         if (c.isPrepaConcours && !isCP50) { r.prepa++; ok = false; } // v3.2.0-alpha5 : un atelier CP50 accepte les Prépa concours (règle du 25/11/2026)
         if (c.isFSTP) { r.fstp++; ok = false; }
@@ -2489,11 +2551,15 @@ var SV = (function (g) {
     var rows = idx.ciByPerson.get(key) || [];
     var merged = ctx.merged || SV.mergeDecisions(ctx.decisions, ctx.consolide, (ctx.modules || []).map(function (m) { return m.code; }));
     var byStage = {}, list = [], settled = [];
+    // v3.2.0-pre-alpha6.3 : gel actif, la campagne 1 est close (R2) et les modules de l'acquis ne sont plus à négocier
+    var G = typeof SV.gelActive === 'function' ? SV.gelActive() : null;
+    var acqMods = G && typeof SV.gelModules === 'function' ? SV.gelModules(key, SV.gelIdent(src, idx, rows)) : {};
     rows.forEach(function (r) {
       var st = parseFloat(SV.cell(ci, r, cm.f1_statut));
       if (isNaN(st) || st < -1 || st > 2) return;
       var code = SV.str(SV.cell(ci, r, cm.f1_modcode)).trim();
       if (!code) return;
+      if (G && (acqMods[code] !== undefined || SV.rowIsC1(src, r, G))) return; // v3.2.0-pre-alpha6.3
       var g = SV.rowGroup(src, idx, r), glib = g ? g.glib : '';
       var sk = stageKey(code, glib);
       if (byStage[sk]) return;
@@ -3640,8 +3706,8 @@ var SV = (function (g) {
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.2';
-  g.SV.MODEL_VERSION = 3; // 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
+  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.3';
+  g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
 
@@ -3883,6 +3949,37 @@ var SV = (function (g) {
     return v == null ? '' : v;
   }
 
+  /** v3.2.0-pre-alpha6.3 (R2) : colonne de la date de préinscription dans l'onglet Candidatures individuelles (-1 si absente). */
+  function ciDateCol(header) {
+    var h = header || [];
+    for (var j = 0; j < h.length; j++) if (/^preinscription\s*:\s*date/.test(SV.norm(h[j]))) return j;
+    return -1;
+  }
+  /** Jour d'une date en numéro de série Excel (entier) : nombre Excel, objet Date, texte AAAA-MM-JJ ou JJ/MM/AAAA ; null sinon. */
+  function ymd(y, mo, d) { return Math.round((Date.UTC(y, mo - 1, d) - Date.UTC(1899, 11, 30)) / 864e5); }
+  function dayNum(v) {
+    if (v === null || v === undefined || v === '') return null;
+    if (typeof v === 'number') return isNaN(v) ? null : Math.floor(v);
+    if (v instanceof Date) return isNaN(v.getTime()) ? null : ymd(v.getFullYear(), v.getMonth() + 1, v.getDate());
+    var s = String(v).trim(), m;
+    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) return ymd(+m[1], +m[2], +m[3]);
+    if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s))) return ymd(+m[3], +m[2], +m[1]);
+    if (/^\d+(\.\d+)?$/.test(s)) return Math.floor(parseFloat(s));
+    return null;
+  }
+  /** Jour de préinscription d'une ligne CI (null : colonne absente du modèle ou cellule vide). */
+  function ciDay(table, row) {
+    if (!table || typeof table.dateIdx !== 'number' || table.dateIdx < 0) return null;
+    return dayNum(cell(table, row, table.dateIdx));
+  }
+  /** Ligne de la campagne 1 (R2) : gel actif (G) avec un jour de gel, préinscription datée de ce jour ou d'avant.
+   *  Une ligne sans date n'est jamais écartée (on ne perd pas d'heures). Dans le worker, G est toujours nul. */
+  function rowIsC1(src, row, G) {
+    if (!G || typeof G.jourGel !== 'number' || !src || !src.ci) return false;
+    var j = ciDay(src.ci, row);
+    return j !== null && j <= G.jourGel;
+  }
+
   /** Lecture d'un classeur "Source GAIA-SOFIA" → modèle compact. `progress(pct, label)` optionnel. */
   function parseSource(wb, colMap, progress) {
     var ci = resolveColMap(colMap);
@@ -3899,7 +3996,11 @@ var SV = (function (g) {
       var wantedCI = SV.KEEP.concat([SV.FIXED.CI_DISP_LIB, SV.FIXED.CI_MOD_CODE],
         [ci.f1_nom, ci.f1_prenom, ci.f1_civ, ci.f1_mail, ci.f1_disc, ci.f1_etab, ci.f1_dur, ci.f1_statut,
           ci.f1_modcode, ci.f1_modlib, ci.f1_sessid, ci.f1_disp, ci.f1_modal]);
+      var iDateCI = ciDateCol(rowsCI[0]); // v3.2.0-pre-alpha6.3 (R2) : date de préinscription, repérée par l'en-tête
+      if (iDateCI >= 0) wantedCI = wantedCI.concat([iDateCI]);
+      else warnings.push('Candidatures individuelles : colonne « Préinscription : date et heure » introuvable, les préinscriptions de la campagne 1 ne pourront pas être écartées du total');
       model.ci = compactTable(rowsCI, wantedCI);
+      model.ci.dateIdx = iDateCI;
       model.ci.rawCount = rowsCI.length - 1;
       annuaireAdd(model, rowsCI, 'CI', ci.f1_nom, ci.f1_prenom, ci.f1_mail, ci.f1_disc); // v3.2.0-pre-alpha6
     }
@@ -4194,6 +4295,7 @@ var SV = (function (g) {
 
   SV.resolveColMap = resolveColMap; SV.isCP50Lib = isCP50Lib; SV.sheetRows = sheetRows;
   SV.compactTable = compactTable; SV.cell = cell; SV.parseSource = parseSource;
+  SV.dayNum = dayNum; SV.ciDay = ciDay; SV.rowIsC1 = rowIsC1; // v3.2.0-pre-alpha6.3 (R2)
   SV.parseModuleFile = parseModuleFile; SV.parseModuleFilename = parseModuleFilename; SV.parseCapacityFile = parseCapacityFile; SV.parseSeuilsFile = parseSeuilsFile; SV.normalizeSeuils = normalizeSeuils;
   SV.normGroupe = normGroupe; SV.capKey = capKey; SV.capacityFor = capacityFor; SV.normalizeCapacites = normalizeCapacites;
   SV.moduleId = moduleId; SV.buildIdSegment = buildIdSegment;
@@ -4427,6 +4529,8 @@ var SV = (function (g) {
       var statutVal = parseFloat(SV.cell(ci, r, cm.f1_statut));
       var modCodeK = SV.str(SV.cell(ci, r, cm.f1_modcode)).trim();
       if (isNaN(durVal)) continue;
+      // v3.2.0-pre-alpha6.3 (R2) : préinscription de la campagne 1 hors du module affiché : remplacée par le gel
+      if (G && SV.rowIsC1(src, r, G) && !(opts && opts.curModule && modCodeK === opts.curModule)) { out.c1Ecartees = (out.c1Ecartees || 0) + 1; continue; }
       if (rd.group) { if (seenGroups[rd.group.key]) continue; }
       if (idx.cp50Codes.has(modCodeK)) { out.cp50 += durVal; if (rd.group) seenGroups[rd.group.key] = true; continue; }
       if (G) {
@@ -4440,7 +4544,8 @@ var SV = (function (g) {
     }
     if (gp) {
       var acq = 0;
-      Object.keys(gp.byModule).forEach(function (mc) { if (!G.exempt[mc] && !idx.cp50Codes.has(mc)) acq += gp.byModule[mc]; });
+      out.acquisMods = []; // v3.2.0-pre-alpha6.3
+      Object.keys(gp.byModule).forEach(function (mc) { if (!G.exempt[mc] && !idx.cp50Codes.has(mc)) { acq += gp.byModule[mc]; out.acquisMods.push(mc); } });
       out.total += acq; out.acquis = acq;
     }
     return out;
@@ -4475,6 +4580,7 @@ var SV = (function (g) {
     var cm = idx.cm, ci = src.ci, gaia = src.gaia, F = SV.FIXED;
     var excl = discExclusionSet(settings.discExclusions);
     var hoursOpts = { excludeCancelled: !!settings.excludeCancelledInTotal };
+    hoursOpts.curModule = String(modCode).trim(); // v3.2.0-pre-alpha6.3 (R2)
     var results = [];
     for (var i = 0; i < f2rows.length; i++) {
       var row = f2rows[i];
@@ -4551,6 +4657,7 @@ var SV = (function (g) {
         h.total = totalHeuresGAIA;
         h.gelId = { mails: mail ? [String(mail).trim().toLowerCase()] : [], discs: disc ? [SV.norm(disc)] : [] };
         if (typeof SV.gelAcquis === 'function') { var ga = SV.gelAcquis(key, h.gelId); if (ga) { h.total += ga; h.acquis = ga; } }
+        if (typeof SV.gelModules === 'function') h.acquisMods = Object.keys(SV.gelModules(key, h.gelId)); // v3.2.0-pre-alpha6.3
       }
 
       var secteur = '';
@@ -4563,7 +4670,8 @@ var SV = (function (g) {
         personKey: key, modCode: modCode,
         nom2: nom2, prenom2: prenom2, nomAff: nomAff, prenomAff: prenomAff,
         civ: civ, mail: mail, disc: disc, etab: etab, affectation: row.affectation || '',
-        heuresConvoquees: h.convoquees, totalHeures: h.total, acquis: h.acquis || 0, gelId: h.gelId || null, heuresCP50: h.cp50,
+        heuresConvoquees: h.convoquees, totalHeures: h.total, acquis: h.acquis || 0, gelId: h.gelId || null,
+        acquisMods: h.acquisMods || [], acquisCeModule: !!(h.acquisMods && h.acquisMods.indexOf(String(modCode).trim()) !== -1), // v3.2.0-pre-alpha6.3 heuresCP50: h.cp50,
         grade: grade, isFSTP: idx.fstpSet.has(key), isNeo: idx.neoSet.has(key), isPrepaConcours: idx.prepaSet.has(key),
         foundCI: !!foundCI, foundGAIA: !!foundGAIA, notInAny: notInAny, notInCI: notInCI, notInGAIA: notInGAIA,
         message: row.message || '', gaiaOnly: gaiaOnly, secteurGAIA: secteurGAIA, secteur: secteur,
@@ -4585,6 +4693,7 @@ var SV = (function (g) {
       var loadedCodes = modules.map(function (m) { return m.code; });
       SV.consolideFor(consolide, cand.personKey, loadedCodes).forEach(function (e) {
         if (e.value !== 'Oui' || idx.cp50Codes.has(e.modCode) || seen[e.modCode]) return;
+        if (cand.acquisMods && cand.acquisMods.indexOf(e.modCode) !== -1) return; // v3.2.0-pre-alpha6.3 : déjà dans l'acquis (R1)
         seen[e.modCode] = true;
         var onMod = hoursOnModule(src, idx, cand.personKey, e.modCode);
         total += onMod.n ? onMod.pending : 0;
@@ -4595,6 +4704,7 @@ var SV = (function (g) {
       if (!m.code || seen[m.code]) continue;
       seen[m.code] = true;
       if (idx.cp50Codes.has(m.code)) continue;
+      if (cand.acquisMods && cand.acquisMods.indexOf(m.code) !== -1) continue; // v3.2.0-pre-alpha6.3 : déjà dans l'acquis (R1)
       var d = decisions[SV.decisionKey(cand.personKey, m.code)];
       var yes = (d && d.value === 'Oui') || (ifYesOn && m.code === ifYesOn);
       if (!yes) continue;
@@ -4692,13 +4802,18 @@ var SV = (function (g) {
   }
 
   /** Fiche complète d'une personne (clé normalisée). */
-  function viewerData(key, src, idx, settings) {
+  function viewerData(key, src, idx, settings, vopts) {
+    var curModule = vopts && vopts.curModule ? String(vopts.curModule).trim() : ''; // v3.2.0-pre-alpha6.3
     var cm = idx.cm, ci = src.ci, gaia = src.gaia, F = SV.FIXED;
     var ciRows = idx.ciByPerson.get(key) || [];
     var gaiaRows = idx.gaiaByPerson.get(key) || [];
     var gaiaOnly = ciRows.length === 0 && gaiaRows.length > 0;
     var names = idx.personNames.get(key) || { nom: key.split('|')[0], prenom: key.split('|')[1] || '' };
     var warnings = [];
+    // v3.2.0-pre-alpha6.3 : gel actif, l'acquis de la campagne 1 entre dans le total de la fiche et ses modules sortent du simulateur ;
+    // les préinscriptions de la campagne 1 (R2) ne comptent plus : même total que le tableau du module
+    var G = typeof SV.gelActive === 'function' ? SV.gelActive() : null;
+    var acqMods = G && typeof SV.gelModules === 'function' ? SV.gelModules(key, SV.gelIdent(src, idx, ciRows)) : {};
 
     // --- Modules GAIA (filtre col N = "AVEC CANDIDATURE INDIVIDUELLE") ---
     var modulesMap = {}, modulesOrder = [], nbGAIA = 0;
@@ -4732,25 +4847,26 @@ var SV = (function (g) {
       var rd = SV.rowDur(src, idx, r), dur = rd.dur;
       if (rd.group) { if (seenGroups[rd.group.key]) continue; seenGroups[rd.group.key] = true; }
       var sess = { code: scode, lib: slib, sessId: sessId, dur: isNaN(dur) ? null : dur, durSession: isNaN(durOwn) ? null : durOwn, modal: modal,
-        statut: isNaN(statut) ? null : statut, ingenieur: SV.getIngenieur(src, slib), group: rd.group };
+        statut: isNaN(statut) ? null : statut, ingenieur: SV.getIngenieur(src, slib), group: rd.group,
+        c1: !!(G && SV.rowIsC1(src, r, G) && scode !== curModule), acquis: acqMods[scode] !== undefined }; // v3.2.0-pre-alpha6.3
       sess.statutLabel = statutLabel(sess.statut); sess.statutClass = statutClass(sess.statut);
       if (modulesMap[scode]) modulesMap[scode].sessions.push(sess); else orphelines.push(sess);
     }
     if (nbGAIA === 0 && nbCI === 0) return { key: key, names: names, empty: true, warnings: ['Aucune donnée trouvée dans les fichiers source.'] };
     if (nbGAIA === 0) warnings.push(gaiaRows.length
       ? 'Aucune candidature individuelle dans GAIA (seulement du public désigné ou des candidatures collectives, hors quota) : les sessions viennent des préinscriptions SOFIA'
-      : 'Absente de GAIA : les sessions viennent des préinscriptions SOFIA'); // v3.2.0-pre-alpha6.2
+      : 'Aucune ligne dans GAIA : les sessions viennent des préinscriptions SOFIA'); // v3.2.0-pre-alpha6.2
 
     // --- Récapitulatif heures ---
     var heuresConvoquees = 0, totalHeures = 0;
     var modules = modulesOrder.map(function (c) { return modulesMap[c]; });
     if (gaiaOnly) {
-      modules.forEach(function (m) { if (m.dureeGAIA !== null && !m.isCP50) totalHeures += m.dureeGAIA; });
+      modules.forEach(function (m) { if (m.dureeGAIA !== null && !m.isCP50 && acqMods[m.code] === undefined) totalHeures += m.dureeGAIA; });
     } else {
       modules.forEach(function (m) {
         m.sessions.forEach(function (s) {
           if (s.dur !== null) m.sommeCI += s.dur;
-          if (s.dur !== null && !m.isCP50) {
+          if (s.dur !== null && !m.isCP50 && !s.c1 && !s.acquis) { // v3.2.0-pre-alpha6.3
             totalHeures += s.dur;
             if (s.statut !== null && s.statut >= 3 && s.statut <= 9) heuresConvoquees += s.dur;
           }
@@ -4761,10 +4877,15 @@ var SV = (function (g) {
     // v3.2.0-pre-alpha6.2 : les sessions CI sans module GAIA de candidature individuelle comptent aussi,
     // hors CP50 : même total que le tableau du module (SV.hoursForPerson)
     if (!gaiaOnly) orphelines.forEach(function (so) {
-      if (so.dur === null || idx.cp50Codes.has(so.code)) return;
+      if (so.dur === null || idx.cp50Codes.has(so.code) || so.c1 || so.acquis) return; // v3.2.0-pre-alpha6.3
       totalHeures += so.dur;
       if (so.statut !== null && so.statut >= 3 && so.statut <= 9) heuresConvoquees += so.dur;
     });
+
+    // v3.2.0-pre-alpha6.3 : acquis de la campagne 1 (gel)
+    var acquis = 0, acquisList = [];
+    Object.keys(acqMods).forEach(function (c) { acquis += acqMods[c]; acquisList.push({ code: c, heures: acqMods[c], lib: idx.moduleLib.get(c) || '' }); });
+    totalHeures += acquis;
 
     // --- Sessions orphelines → "Liste des dispositifs" (session exacte, type CI, tous groupes, statut 1..9) ---
     var dispModules = [];
@@ -4790,7 +4911,8 @@ var SV = (function (g) {
           if (dGroup && dGroup.multi) dDur = dGroup.total; else dGroup = null;
           dispModules.push({ code: SV.str(dr[1]).trim(), lib: dLib, dur: isNaN(dDur) ? null : dDur,
             modal: SV.str(dr[6]).trim(), statut: dStatut, isCP50: idx.cp50Codes.has(SV.str(dr[1]).trim()),
-            statutLabel: dispStatutLabel(dStatut), ingenieur: SV.getIngenieur(src, dLib), group: dGroup });
+            statutLabel: dispStatutLabel(dStatut), ingenieur: SV.getIngenieur(src, dLib), group: dGroup,
+            c1: !!so.c1, acquis: acqMods[SV.str(dr[1]).trim()] !== undefined }); // v3.2.0-pre-alpha6.3
         }
       }
     }
@@ -4809,9 +4931,9 @@ var SV = (function (g) {
       if (sdur !== null && !simMap[scode2].isCP50) simMap[scode2].totalDur += sdur;
     }
     modules.forEach(function (m) {
-      m.sessions.forEach(function (s) { if (s.statut !== null && s.statut >= -1 && s.statut <= 2) simAdd(s.code, s.lib, s.dur, s.modal, 'En attente (CI)', 'ci', s.group); });
+      m.sessions.forEach(function (s) { if (s.statut !== null && s.statut >= -1 && s.statut <= 2 && !s.c1 && !s.acquis) simAdd(s.code, s.lib, s.dur, s.modal, 'En attente (CI)', 'ci', s.group); });
     });
-    dispModules.forEach(function (sd) { if (sd.statut >= 1 && sd.statut <= 3) simAdd(sd.code, sd.lib, sd.dur, sd.modal, 'En attente (Dispositif)', 'disp', sd.group); });
+    dispModules.forEach(function (sd) { if (sd.statut >= 1 && sd.statut <= 3 && !sd.c1 && !sd.acquis) simAdd(sd.code, sd.lib, sd.dur, sd.modal, 'En attente (Dispositif)', 'disp', sd.group); });
 
     var disc = '';
     if (ciRows.length) disc = SV.str(SV.cell(ci, ciRows[0], cm.f1_disc));
@@ -4819,6 +4941,7 @@ var SV = (function (g) {
     var discExcluded = !!SV.discExclusionSet(settings && settings.discExclusions)[SV.norm(disc)];
 
     return {
+      acquis: acquis, acquisModules: acquisList, gelActif: !!G, // v3.2.0-pre-alpha6.3
       key: key, names: names, gaiaOnly: gaiaOnly, empty: false, disc: disc, discExcluded: discExcluded,
       modules: modules, orphelines: orphelines, dispModules: dispModules, totalHeuresDisp: totalHeuresDisp,
       heuresConvoquees: heuresConvoquees, totalHeures: totalHeures, nbGAIA: nbGAIA, nbCI: nbCI,
@@ -4970,6 +5093,7 @@ var SV = (function (g) {
         var gpr = G.byPerson[key] && SV.gelPerson ? SV.gelPerson(G.byPerson, key, SV.gelIdent(src, idx, idx.ciByPerson.get(key) || [])) : G.byPerson[key];
         if (G.exempt[modc]) hors = 'EXEMPTÉ (gel)';
         else if (gpr && gpr.byModule[modc] !== undefined) hors = 'DANS L\'ACQUIS (gel)'; // R1 : une heure n'est comptée qu'une fois
+        else if (SV.rowIsC1(src, r, G)) hors = 'CAMPAGNE 1 (gel)'; // v3.2.0-pre-alpha6.3 (R2)
       }
       var p = people.get(key);
       if (!p) {
@@ -5169,12 +5293,13 @@ var SV = (function (g) {
       var dv = function (c) { var d = dec[SV.decisionKey(c.personKey, code)]; return d ? d.value : 'En attente'; };
       var fixed = function (c) { return !!thisRun[SV.decisionKey(c.personKey, code)]; }; // décidé par un autre groupe dans cette passe
       var r = { id: m.id, code: code, groupe: m.groupe || '', lib: m.lib || '', candidates: cands.length, capacity: hasCap ? cap : null, isCP50: isCP50,
-        alreadyOui: 0, alreadyNon: 0, eligible: 0, selected: 0, overHours: 0, prepa: 0, fstp: 0, notFound: 0, overCapacity: 0, setNon: 0, reset: 0 };
+        alreadyOui: 0, alreadyNon: 0, dejaC1: 0, eligible: 0, selected: 0, overHours: 0, prepa: 0, fstp: 0, notFound: 0, overCapacity: 0, setNon: 0, reset: 0 };
       var eligible = [];
       cands.forEach(function (x) {
         var c = x.c, v = dv(c);
         if ((opts.keepExisting || fixed(c)) && v === 'Oui') { r.alreadyOui++; return; }
         if ((opts.keepExisting || fixed(c)) && v === 'Non') { r.alreadyNon++; return; }
+        if (c.acquisCeModule) { r.dejaC1++; return; } // v3.2.0-pre-alpha6.3 : retenu(e) en campagne 1 sur ce module, jamais accepté(e) d'office
         var ok = true;
         if (c.isPrepaConcours && !isCP50) { r.prepa++; ok = false; } // v3.2.0-alpha5 : un atelier CP50 accepte les Prépa concours (règle du 25/11/2026)
         if (c.isFSTP) { r.fstp++; ok = false; }
@@ -5365,11 +5490,15 @@ var SV = (function (g) {
     var rows = idx.ciByPerson.get(key) || [];
     var merged = ctx.merged || SV.mergeDecisions(ctx.decisions, ctx.consolide, (ctx.modules || []).map(function (m) { return m.code; }));
     var byStage = {}, list = [], settled = [];
+    // v3.2.0-pre-alpha6.3 : gel actif, la campagne 1 est close (R2) et les modules de l'acquis ne sont plus à négocier
+    var G = typeof SV.gelActive === 'function' ? SV.gelActive() : null;
+    var acqMods = G && typeof SV.gelModules === 'function' ? SV.gelModules(key, SV.gelIdent(src, idx, rows)) : {};
     rows.forEach(function (r) {
       var st = parseFloat(SV.cell(ci, r, cm.f1_statut));
       if (isNaN(st) || st < -1 || st > 2) return;
       var code = SV.str(SV.cell(ci, r, cm.f1_modcode)).trim();
       if (!code) return;
+      if (G && (acqMods[code] !== undefined || SV.rowIsC1(src, r, G))) return; // v3.2.0-pre-alpha6.3
       var g = SV.rowGroup(src, idx, r), glib = g ? g.glib : '';
       var sk = stageKey(code, glib);
       if (byStage[sk]) return;
@@ -6528,7 +6657,7 @@ var SV = (function (g) {
   /** Statuts techniques, hors menu : jamais choisis à la main. */
   var TECHNIQUES = {
     A_VERIFIER: 'À vérifier (aucune condition calculée)',
-    NC: 'Non communiqué (décision antérieure aux motifs)'
+    NC: 'Motif absent dans Grist (modifié hors du Vérificateur ?) : touche R pour le choisir' // v3.2.0-pre-alpha6.3 (C14)
   };
   var CALC_ORDER = ['FERMEE', 'FSTP_PREPA', 'QUOTA', 'PRIO_AILLEURS', 'COMPLET'];
 
@@ -6804,6 +6933,7 @@ var SV = (function (g) {
         if (apres !== avant) { c.totalHeures = SV.round2 ? SV.round2(c.totalHeures - avant + apres) : c.totalHeures - avant + apres; c.acquis = apres; }
       }
       c.gelId = id;
+      if (typeof SV.gelModules === 'function') { c.acquisMods = Object.keys(SV.gelModules(c.personKey, id)); c.acquisCeModule = c.acquisMods.indexOf(String(c.modCode || '').trim()) !== -1; } // v3.2.0-pre-alpha6.3
     }
     var tous = uniq(mails.concat(c.mail ? [low(c.mail)] : []));
     c.homonymeSuspect = !!c.homonymeSuspect || tous.length > 1;
@@ -6929,7 +7059,7 @@ var SV = (function (g) {
         colMap: state.settings.colMap, discExclusions: state.settings.discExclusions, threshold: state.settings.threshold,
         excludeCancelledInTotal: state.settings.excludeCancelledInTotal,
         synthese: state.settings.synthese,
-        gelQuotas: state.settings.gelQuotas === true, gelExemptes: state.settings.gelExemptes || [] // v3.2.0-alpha3
+        gelQuotas: state.settings.gelQuotas === true, gelExemptes: state.settings.gelExemptes || [], gelDate: state.settings.gelDate || '2026-09-24' // v3.2.0-alpha3
       },
       source: s ? { name: s.name, size: s.size, lastModified: s.lastModified, importedAt: s.importedAt,
         rowsCI: s.model && s.model.ci ? s.model.ci.rows.length : 0, rowsGAIA: s.model && s.model.gaia ? s.model.gaia.rows.length : 0 } : null,
@@ -7102,7 +7232,7 @@ var SV = (function (g) {
     exportMode: 'global', exportScope: 'all', compact: false, showEmail: true, closeDelta: 1, // fermée si manque > closeDelta (strict)
     showMessages: true, niceCase: true, confirmBulk: true, textSize: 'normal', closeDeltaMigrated: false,
     defaultCapacity: 25, // places par module et groupe quand le tableau des capacités ne les liste pas
-    gelQuotas: false, gelExemptes: [] // v3.2 : gel des quotas de la campagne 1 (désactivé par défaut) et modules exemptés du quota
+    gelQuotas: false, gelExemptes: [], gelDate: '2026-09-24' // v3.2.0-pre-alpha6.3 : date de gel (R2) ; v3.2 : gel des quotas de la campagne 1 (désactivé par défaut) et modules exemptés du quota
   };
   var UNDO_MAX = 200;
 
@@ -7259,6 +7389,10 @@ var SV = (function (g) {
     state.source = { name: meta.name, size: meta.size, lastModified: meta.lastModified, importedAt: meta.importedAt, model: model, idx: SV.buildIndexes(model) };
     state.sourceStatus = 'ready'; state.sourceError = '';
     model.warnings.forEach(function (w) { SV.log(w, 'warn'); });
+    // v3.2.0-pre-alpha6.3 (C8) : une ligne sans date n'est jamais écartée par la date de gel ; elle est comptée par prudence
+    var sansDate = 0; if (model.ci && model.ci.dateIdx >= 0) model.ci.rows.forEach(function (r) { if (SV.ciDay(model.ci, r) === null) sansDate++; });
+    state.source.sansDate = sansDate;
+    if (sansDate) SV.log(sansDate + ' ligne(s) de Candidatures individuelles sans date de préinscription : comptées dans le total par prudence, même gel actif', 'warn');
     SV.log('Fichier source prêt : ' + (model.ci ? model.ci.rows.length : 0) + ' lignes CI, ' + (model.gaia ? model.gaia.rows.length : 0) +
       ' lignes GAIA, ' + state.source.idx.cp50Codes.size + ' code(s) CP50, ' + Object.keys(model.ingMap || {}).length + ' ingénieur(s)', 'ok');
     recomputeAll();
@@ -7302,7 +7436,7 @@ var SV = (function (g) {
           return true;
         }
         if (!meta.blob) throw new Error('Modèle stocké incompatible et binaire absent');
-        SV.log('Modèle local obsolète ou mapping modifié — nouvelle extraction du fichier source', 'info');
+        SV.log('Modèle local obsolète ou mapping modifié — nouvelle extraction du fichier source (' + (!model ? 'aucun modèle enregistré sur ce poste' : model.modelVersion !== SV.MODEL_VERSION ? 'modèle en version ' + model.modelVersion + ', ' + SV.MODEL_VERSION + ' attendue' : 'correspondance des colonnes modifiée') + ')', 'info'); // v3.2.0-pre-alpha6.3 (C13)
         return reparseFromBlob(meta);
       });
     }).then(function (r) { if (r) { progress(100, 'Terminé'); emit('source'); } return r; })
@@ -7474,13 +7608,15 @@ var SV = (function (g) {
 
   // ---------------- Gel des quotas de la campagne 1 (v3.2) ----------------
   // Additif et réversible : sans fichier chargé ou avec le réglage « gelQuotas » décoché, rien ne change.
+  var GEL_DATE_DEFAUT = '2026-09-24'; // v3.2.0-pre-alpha6.3 (R2) : dernier jour des préinscriptions de la campagne 1
   var gelAct = { v: -1, on: null, ex: null, out: null };
   function gelActive() {
     var on = !!(state.gel && state.gel.byPerson && SV.gelEnabled && SV.gelEnabled(state.settings));
-    var ex = (state.settings.gelExemptes || []).join('|');
+    var ex = (state.settings.gelExemptes || []).join('|') + '#' + (state.settings.gelDate || ''); // v3.2.0-pre-alpha6.3 : date de gel
     if (gelAct.v === state.gelVersion && gelAct.on === on && gelAct.ex === ex) return gelAct.out;
     var exempt = {}; (state.settings.gelExemptes || []).forEach(function (c) { c = String(c || '').trim(); if (c) exempt[c] = true; });
-    gelAct = { v: state.gelVersion, on: on, ex: ex, out: on ? { byPerson: state.gel.byPerson, exempt: exempt } : null };
+    var jg = SV.dayNum(state.settings.gelDate || GEL_DATE_DEFAUT);
+    gelAct = { v: state.gelVersion, on: on, ex: ex, out: on ? { byPerson: state.gel.byPerson, exempt: exempt, jourGel: jg } : null };
     return gelAct.out;
   }
   SV.gelActive = gelActive;
@@ -7492,6 +7628,14 @@ var SV = (function (g) {
     var cp = state.source && state.source.idx ? state.source.idx.cp50Codes : null, a = 0;
     Object.keys(gp.byModule).forEach(function (m) { if (!G.exempt[m] && !(cp && cp.has(m))) a += gp.byModule[m]; });
     return a;
+  };
+  /** v3.2.0-pre-alpha6.3 : modules de l'acquis d'une personne (hors modules exemptés et ateliers CP50) → heures ; {} sans gel actif. */
+  SV.gelModules = function (key, ident) {
+    var G = gelActive(), gp = G && (SV.gelPerson ? SV.gelPerson(G.byPerson, key, ident) : G.byPerson[key]), out = {};
+    if (!gp) return out;
+    var cp = state.source && state.source.idx ? state.source.idx.cp50Codes : null;
+    Object.keys(gp.byModule).forEach(function (m) { if (!G.exempt[m] && !(cp && cp.has(m))) out[m] = gp.byModule[m]; });
+    return out;
   };
   function gelChanged() { state.gelVersion++; negCache = { key: '', data: null }; }
   /** Lit un classeur du gel : feuille « Détail du gel » ou toute feuille avec les colonnes Nom, Prénom, Code module et Heures. */
@@ -7691,7 +7835,7 @@ var SV = (function (g) {
   function negotiation() {
     if (!state.source) return null;
     var key = [state.source.importedAt, state.seuilsVersion, state.capVersion, state.consolideVersion, state.decisionVersion,
-      state.modules.map(function (m) { return m.id; }).join(','), (state.settings.discExclusions || []).join('|'), state.settings.excludeCancelledInTotal ? 1 : 0, state.settings.closeDelta, state.gelVersion, state.settings.gelQuotas ? 1 : 0, (state.settings.gelExemptes || []).join('|')].join('#');
+      state.modules.map(function (m) { return m.id; }).join(','), (state.settings.discExclusions || []).join('|'), state.settings.excludeCancelledInTotal ? 1 : 0, state.settings.closeDelta, state.gelVersion, state.settings.gelQuotas ? 1 : 0, (state.settings.gelExemptes || []).join('|'), state.settings.gelDate || ''].join('#');
     if (negCache.key !== key) {
       negCache = { key: key, data: SV.negotiationData(state.source.model, state.source.idx, state.seuils, state.modules, state.decisions, state.settings, state.capacities, state.consolide) };
     }
@@ -7862,6 +8006,12 @@ var SV = (function (g) {
     if (value === 'Non') attachMotif(d, hint);
     return d;
   }
+  /** v3.2.0-pre-alpha6.3 (C12) : « NOM Prénom (code) », « Non (motif) », pour la console. */
+  function traceKey(k) { var p = String(k).split('|'); return (p[0] || '').toUpperCase() + ' ' + (p[1] || '') + ' (' + p.slice(2).join('|') + ')'; }
+  function traceVal(d) { return d ? d.value + (d.value === 'Non' && d.motif ? ' [' + d.motif + ']' : '') : 'En attente'; }
+  function traceChanges(changes) {
+    return changes.slice(0, 5).map(function (c) { return traceKey(c.key) + ' ' + traceVal(c.prev) + ' → ' + traceVal(state.decisions[c.key]); }).join(' ; ') + (changes.length > 5 ? ' … (' + changes.length + ')' : '');
+  }
   function applyDecisions(list, undoLabel) {
     var changes = [], codes = {};
     list.forEach(function (d) {
@@ -7872,7 +8022,8 @@ var SV = (function (g) {
       state.decisions[d.key] = d;
       codes[d.modCode] = true;
     });
-    if (!changes.length) return Promise.resolve(0);
+    if (!changes.length) { SV.log('Décision (' + undoLabel + ') : aucun changement', 'info'); return Promise.resolve(0); }
+    SV.log('Décision (' + undoLabel + ') : ' + traceChanges(changes), 'info'); // v3.2.0-pre-alpha6.3 (C12)
     state.undo.push({ label: undoLabel, changes: changes });
     state.decisionVersion++;
     if (state.undo.length > UNDO_MAX) state.undo.shift();
@@ -7932,7 +8083,8 @@ var SV = (function (g) {
   }
   function undo() {
     var entry = state.undo.pop();
-    if (!entry) return Promise.resolve(false);
+    if (!entry) { SV.log('Ctrl+Z : rien à annuler', 'info'); return Promise.resolve(false); }
+    SV.log('Ctrl+Z : annulation de « ' + entry.label + ' » : ' + entry.changes.slice(0, 5).map(function (c) { var cur = state.decisions[c.key]; return traceKey(c.key) + ' ' + traceVal(cur) + ' → ' + traceVal(c.prev); }).join(' ; ') + (entry.changes.length > 5 ? ' … (' + entry.changes.length + ')' : ''), 'info'); // v3.2.0-pre-alpha6.3 (C12)
     var codes = {}, restored = [], removed = [];
     entry.changes.forEach(function (c) {
       var cur = state.decisions[c.key];
@@ -7964,7 +8116,7 @@ var SV = (function (g) {
   }
 
   // ---------------- Réglages ----------------
-  var COMPUTE_KEYS = ['discExclusions', 'excludeCancelledInTotal', 'threshold', 'defaultCapacity', 'gelQuotas', 'gelExemptes'];
+  var COMPUTE_KEYS = ['discExclusions', 'excludeCancelledInTotal', 'threshold', 'defaultCapacity', 'gelQuotas', 'gelExemptes', 'gelDate'];
   function setSetting(key, value) {
     state.settings[key] = value;
     if (COMPUTE_KEYS.indexOf(key) !== -1) recomputeAll();
@@ -7995,7 +8147,7 @@ var SV = (function (g) {
     var merged = SV.session.merge({ modules: state.modules, decisions: state.decisions, gel: state.gel }, imported, mode);
     state.modules = merged.modules.map(function (m) { m.order = m.order || nextOrder(); return m; });
     state.decisions = merged.decisions;
-    ['colMap', 'discExclusions', 'threshold', 'excludeCancelledInTotal', 'synthese', 'gelQuotas', 'gelExemptes'].forEach(function (k) {
+    ['colMap', 'discExclusions', 'threshold', 'excludeCancelledInTotal', 'synthese', 'gelQuotas', 'gelExemptes', 'gelDate'].forEach(function (k) {
       if (merged.settings[k] !== undefined && merged.settings[k] !== null) state.settings[k] = merged.settings[k];
     });
     if (merged.decideur) state.settings.decideur = merged.decideur;
@@ -8068,7 +8220,7 @@ var SV = (function (g) {
       state.decisions = {};
       (res[3] || []).forEach(function (d) { state.decisions[d.key] = d; });
       recomputeAll();
-      state.restored = { modules: state.modules.length, decisions: Object.keys(state.decisions).length };
+      state.restored = { modules: state.modules.length, decisions: Object.keys(state.decisions).filter(function (k) { var v = state.decisions[k] && state.decisions[k].value; return v === 'Oui' || v === 'Non'; }).length }; // v3.2.0-pre-alpha6.3 (C6) : sans les « En attente »
       state.ready = true;
       emit('init');
       return restoreSource();
@@ -8139,6 +8291,13 @@ var SV = (function (g) {
     var idx = 0;
     return s.replace(/[^\s\-'’(\/.]+/g, function (w) { var up = w.toUpperCase(); var r = (ACRONYMS[up] || /\d/.test(w)) ? up : (idx === 0 ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase()); idx++; return r; }).replace(/\[([a-z0-9]+)\]/gi, function (m) { return m.toUpperCase(); });
   };
+  /** v3.2.0-pre-alpha6.3 (C9) : courriels connus pour ce nom, celui de la ligne en tête (annuaire du fichier source). */
+  ui.homoMails = function (c) {
+    var st = SV.store.state, ann = st.source && st.source.model && st.source.model.annuaire ? (st.source.model.annuaire[c.personKey] || []) : [];
+    var out = [], add = function (m) { m = String(m || '').trim().toLowerCase(); if (m && out.indexOf(m) === -1) out.push(m); };
+    add(c.mail); ann.forEach(function (e) { add(e[0]); });
+    return out;
+  };
   ui.badges = function (c) {
     var b = '';
     if (c.isFSTP) b += '<span class="badge badge-fstp" title="Fonctionnaire stagiaire temps plein">FSTP</span>';
@@ -8151,7 +8310,7 @@ var SV = (function (g) {
     if (c.mailManquant && c.mailManquant.length) b += '<span class="badge badge-homo" title="' + esc('Ligne sans courriel ; même nom avec ' + (c.mailManquant.length > 1 ? 'les courriels ' : 'le courriel ') + c.mailManquant.join(', ') + '. Correction à proposer dans Corrections_identites (bandeau « Copier les corrections proposées »)') + '">Courriel manquant</span>';
     else if (c.mailVia === 'nom') b += '<span class="badge badge-gaia" title="' + esc('Ligne sans courriel, rattachée par le nom à ' + c.mail) + '">rattachée par le nom</span>';
     else if (c.mailVia === 'correction') b += '<span class="badge badge-gaia" title="' + esc('Courriel donné par Corrections_identites : ' + c.mail) + '">courriel corrigé</span>';
-    if (c.homonymeSuspect) b += '<span class="badge badge-homo" title="Plusieurs courriels distincts pour ce nom : homonyme possible">Homonyme ?</span>';
+    if (c.homonymeSuspect) { var hm = ui.homoMails(c); b += '<span class="badge badge-homo" title="' + esc('Même nom avec ' + hm.length + ' courriels : ' + hm.join(', ') + '. Courriel de cette ligne : ' + (c.mail || 'aucun') + '. Homonyme, ancien courriel ou faute de saisie : à vérifier.') + '">Homonyme ?</span>'; } // v3.2.0-pre-alpha6.3 (C9)
     return b;
   };
   ui.decisionSeg = function (moduleId, personKey, value, small) {
@@ -8393,7 +8552,7 @@ var SV = (function (g) {
     if (st.restored && !ui.closedBanners.restored && (st.restored.modules || st.restored.decisions || st.restored.source) && st.sourceStatus !== 'loading') {
       // Bandeau d'information à chaque ouverture : l'outil recharge ce qui est enregistré dans ce navigateur, rien n'est écrasé.
       // Reformulé (recette du 27/09/2026) et refermé de lui-même après quelques secondes.
-      h += '<div class="banner banner-ok" title="À chaque ouverture de la page, l\'outil recharge automatiquement ce qui est enregistré dans ce navigateur. Rien n\'est écrasé : vous reprenez là où vous en étiez."><span>✓</span><span class="grow"><strong>Vos données sont bien là</strong> : ' + (st.restored.source ? 'fichier source du ' + (st.source ? SV.fmtDateFR(new Date(st.source.lastModified)) : '?') + ', ' : (st.sourceStatus === 'error' ? '<span class="red">fichier source non retrouvé</span>, ' : 'aucun fichier source, ')) +
+      h += '<div class="banner banner-ok" title="À chaque ouverture de la page, l\'outil recharge automatiquement ce qui est enregistré dans ce navigateur. Rien n\'est écrasé : vous reprenez là où vous en étiez."><span>✓</span><span class="grow"><strong>Vos données sont bien là</strong> : ' + (st.restored.source ? (st.source && SV.dateInName(st.source.name) ? 'fichier source extrait le ' + SV.dateInName(st.source.name).txt.slice(0, 10) : 'fichier source du ' + (st.source ? SV.fmtDateFR(new Date(st.source.lastModified)) : '?')) + ', ' /* v3.2.0-pre-alpha6.3 (C6) */ : (st.sourceStatus === 'error' ? '<span class="red">fichier source non retrouvé</span>, ' : 'aucun fichier source, ')) +
         ui.plural(st.restored.modules, 'module') + ', ' + ui.plural(st.restored.decisions, 'décision') + (st.lastSessionExportAt ? ' · dernière sauvegarde de session (.json) : ' + ui.fmtDate(st.lastSessionExportAt) : '') + '</span><button class="banner-close" data-action="close-banner" data-banner="restored" aria-label="Fermer">×</button></div>';
       if (!ui._restoredTimer) ui._restoredTimer = setTimeout(function () { ui.closedBanners.restored = true; ui.renderBanners(); }, 12000);
     }
@@ -9283,7 +9442,7 @@ var SV = (function (g) {
     back.innerHTML = '<div class="modal motif-menu" role="dialog" aria-label="Motif de refus"><h3>Motif de refus<span class="muted" style="font-size:13px;font-weight:600">' + esc(c.nomAff + ' ' + c.prenomAff) + '</span></h3>' +
       '<div class="body">' + items + '<p class="muted" style="margin-top:10px">Touches 1 à 7 ou clic · ↑ ↓ puis Entrée · Échap pour fermer' + (curCode === 'A_VERIFIER' ? ' · motif actuel : à vérifier' : '') + '</p></div></div>';
     document.body.appendChild(back);
-    var btns = Array.prototype.slice.call(back.querySelectorAll('.motif-item')), pos = Math.max(0, btns.findIndex(function (b) { return b.classList.contains('current'); }));
+    var btns = Array.prototype.slice.call(back.querySelectorAll('.motif-item')), pos = btns.findIndex(function (b) { return b.classList.contains('current'); }); // v3.2.0-pre-alpha6.3 (C4) : -1 = aucun motif présélectionné
     function focusAt(i) { pos = (i + btns.length) % btns.length; btns[pos].focus(); }
     function choose(code) {
       var def = SV.MOTIFS.filter(function (x) { return x.code === code; })[0];
@@ -9297,9 +9456,9 @@ var SV = (function (g) {
       if (e.key === 'Escape') { e.preventDefault(); closeMotifMenu(); return; }
       if (dm) { e.preventDefault(); var def = SV.MOTIFS.filter(function (x) { return x.menu === +dm[1]; })[0]; if (def) choose(def.code); return; }
       if (e.key === 'ArrowDown') { e.preventDefault(); focusAt(pos + 1); return; }
-      if (e.key === 'ArrowUp') { e.preventDefault(); focusAt(pos - 1); return; }
-      if (e.key === 'Enter') { e.preventDefault(); choose(btns[pos].dataset.motif); return; }
-      if (e.key === 'Tab') { e.preventDefault(); focusAt(pos + (e.shiftKey ? -1 : 1)); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); focusAt(pos < 0 ? btns.length - 1 : pos - 1); return; }
+      if (e.key === 'Enter') { e.preventDefault(); if (pos < 0) { ui.toast('Choisis d\'abord un motif : touches 1 à 7, ou ↑ ↓', 'warn', 1800); return; } choose(btns[pos].dataset.motif); return; }
+      if (e.key === 'Tab') { e.preventDefault(); focusAt(pos < 0 ? (e.shiftKey ? btns.length - 1 : 0) : pos + (e.shiftKey ? -1 : 1)); return; }
       e.preventDefault();
     };
     document.addEventListener('keydown', back._onKey, true);
@@ -9307,7 +9466,8 @@ var SV = (function (g) {
       var b = e.target.closest ? e.target.closest('.motif-item') : null;
       if (b) choose(b.dataset.motif); else if (e.target === back) closeMotifMenu();
     });
-    focusAt(pos);
+    if (pos >= 0) focusAt(pos);
+    else { var dlg = back.querySelector('.motif-menu'); dlg.setAttribute('tabindex', '-1'); dlg.focus(); } // v3.2.0-pre-alpha6.3 (C4) : rien de sélectionné
   }
   var searchDebounced = SV.debounce(function () { rerenderBody(); }, 300);
   /** Message affiché sous le tableau quand aucune ligne ne passe les filtres. */
@@ -9419,7 +9579,8 @@ var SV = (function (g) {
     if (!keepNav) d.nav = collectNav();
     var st = S();
     if (st.source) {
-      d.data = SV.viewerData(key, st.source.model, st.source.idx, st.settings);
+      var dm = d.moduleId ? SV.store.getModule(d.moduleId) : null; // v3.2.0-pre-alpha6.3 : même total que le tableau de ce module
+      d.data = SV.viewerData(key, st.source.model, st.source.idx, st.settings, { curModule: dm && dm.code ? dm.code : '' });
       (d.data.simGroups || []).forEach(function (g) { var dec = st.decisions[SV.decisionKey(key, g.code)]; if (dec && dec.value === 'Oui') d.sim.selected[g.code] = true; });
     } else d.data = null;
     el().hidden = false; document.getElementById('drawer-backdrop').hidden = false;
@@ -9435,7 +9596,7 @@ var SV = (function (g) {
     open(d.nav[j], d.moduleId, true);
   }
   function simTotal() {
-    var t = d.data ? d.data.heuresConvoquees : 0;
+    var t = d.data ? d.data.heuresConvoquees + (d.data.acquis || 0) : 0; // v3.2.0-pre-alpha6.3 : acquis de la campagne 1
     (d.data.simGroups || []).forEach(function (g) { if (d.sim.selected[g.code]) t += g.totalDur; });
     return SV.round2(t);
   }
@@ -9482,6 +9643,7 @@ var SV = (function (g) {
       if (cand.affectation) l3.push(esc(nice(cand.affectation, true)));
       if (!cand.noSource) l3.push('<span class="' + (cand.foundCI ? 't-ok' : 't-ko') + '">' + (cand.foundCI ? '✓' : '✗') + ' CI</span>', '<span class="' + (cand.foundGAIA ? 't-ok' : 't-ko') + '">' + (cand.foundGAIA ? '✓' : '✗') + ' GAIA</span>');
       if (cand.mail) l3.push('<span title="Courriel">' + esc(cand.mail) + '</span>');
+      if (cand.homonymeSuspect) { var autres = ui.homoMails(cand).filter(function (x) { return x !== String(cand.mail || '').trim().toLowerCase(); }); if (autres.length) l3.push('<span class="t-amber" title="Homonyme, ancien courriel ou faute de saisie : à vérifier">même nom : ' + esc(autres.join(', ')) + '</span>'); } // v3.2.0-pre-alpha6.3 (C9)
     } else if (data && !data.empty) { if (data.disc) l2.push(esc(nice(data.disc))); }
     if (data && data.discExcluded) l2.push('<span class="badge badge-cp50" title="Discipline hors limite d\'heures">hors seuil</span>');
     if (data && data.gaiaOnly) l2.push('<span class="badge badge-gaia">GAIA seul</span>');
@@ -9502,10 +9664,10 @@ var SV = (function (g) {
     // ---- Heures de formation (jauge reliée au simulateur) ----
     var th = S().settings.threshold || 24; // limite d'heures des Réglages (24 h par défaut)
     var tot = simTotal(), over = tot > th && !data.discExcluded;
-    var checkedH = SV.round2(tot - data.heuresConvoquees);
-    h += '<div class="dr-sec"><div class="dr-sec-h"><span class="section-title">Heures de formation</span><span class="dr-sim-tot"><b class="' + (over ? 't-ko' : 't-ok') + '">' + ui.fmtH(tot) + ' h</b> ' + (checkedH > 0 ? 'simulées' : 'retenues dans SOFIA') + ' · limite ' + th + ' h' + (data.discExcluded ? ' <span class="muted">(discipline hors seuil)</span>' : '') + '</span></div>' +
-      ui.gauge([{ h: data.heuresConvoquees, cls: 'g-conv' }, { h: Math.max(0, checkedH), cls: 'g-base' + (over ? ' ko' : '') }], SCALE, th, 'xxl') +
-      '<div class="legend"><span><i class="conv"></i>retenues dans SOFIA ' + ui.fmtH(data.heuresConvoquees) + ' h</span><span><i></i>cochées dans le simulateur ' + ui.fmtH(Math.max(0, checkedH)) + ' h</span><span>préinscriptions : <b' + (data.totalHeures > th && !data.discExcluded ? ' class="t-ko"' : '') + '>' + ui.fmtH(data.totalHeures) + ' h</b></span></div>' +
+    var checkedH = SV.round2(tot - data.heuresConvoquees - (data.acquis || 0)); // v3.2.0-pre-alpha6.3
+    h += '<div class="dr-sec"><div class="dr-sec-h"><span class="section-title">Heures de formation</span><span class="dr-sim-tot"><b class="' + (over ? 't-ko' : 't-ok') + '">' + ui.fmtH(tot) + ' h</b> ' + (checkedH > 0 ? 'simulées' : data.acquis ? 'acquises en C1 et retenues' : 'retenues dans SOFIA') + ' · limite ' + th + ' h' + (data.discExcluded ? ' <span class="muted">(discipline hors seuil)</span>' : '') + '</span></div>' +
+      ui.gauge([{ h: data.acquis || 0, cls: 'g-acq' }, { h: data.heuresConvoquees, cls: 'g-conv' }, { h: Math.max(0, checkedH), cls: 'g-base' + (over ? ' ko' : '') }], SCALE, th, 'xxl') +
+      '<div class="legend">' + (data.acquis ? '<span><i class="acq"></i>acquises en C1 (gel) ' + ui.fmtH(data.acquis) + ' h</span>' : '') + '<span><i class="conv"></i>retenues dans SOFIA ' + ui.fmtH(data.heuresConvoquees) + ' h</span><span><i></i>cochées dans le simulateur ' + ui.fmtH(Math.max(0, checkedH)) + ' h</span><span>' + (data.gelActif ? 'total C1 + C2' : 'préinscriptions') + ' : <b' + (data.totalHeures > th && !data.discExcluded ? ' class="t-ko"' : '') + '>' + ui.fmtH(data.totalHeures) + ' h</b></span></div>' +
       data.warnings.map(function (w) { return '<div class="hint t-amber">' + esc(w) + '</div>'; }).join('') + '</div>';
     // ---- Mes décisions ----
     h += decisionsSection(mine, pr, key, data);
@@ -9521,9 +9683,14 @@ var SV = (function (g) {
     }
     // ---- Sessions GAIA · simulateur ----
     var rows = [];
+    // v3.2.0-pre-alpha6.3 : modules de l'acquis (gel) affichés « Acquis C1 », comptés d'office, hors préinscriptions
+    var acqSet = {};
+    (data.acquisModules || []).forEach(function (a) { acqSet[a.code] = true; rows.push({ order: 0, code: a.code, lib: a.lib, st: 'conv', label: 'Acquis C1', title: 'Retenu en campagne 1 (gel) : compté dans l\'acquis', dur: a.heures, cp50: false, lock: true }); });
     data.modules.forEach(function (m) {
+      if (acqSet[m.code]) return; // v3.2.0-pre-alpha6.3
       var pending = m.sessions.filter(function (s) { return s.statut !== null && s.statut >= -1 && s.statut <= 2; }).length;
       m.sessions.forEach(function (s) {
+        if (s.c1 && !(s.statut !== null && s.statut >= 3 && s.statut <= 9)) { rows.push({ order: 2, code: s.code, lib: s.lib, st: 'other', label: 'Campagne 1, hors gel', title: 'Préinscription de la campagne 1 absente du gel : ni retenue, ni comptée dans le total', dur: s.dur, cp50: m.isCP50, none: true, group: s.group }); return; } // v3.2.0-pre-alpha6.3
         if (s.statut !== null && s.statut >= 3 && s.statut <= 9) rows.push({ order: 0, code: s.code, lib: s.lib, st: 'conv', label: 'Retenu', dur: s.dur, cp50: m.isCP50, lock: true, sub: s.modal, group: s.group });
       });
       if (!m.sessions.length) rows.push({ order: 2, code: m.code, lib: m.lib, st: 'other', label: m.flag === 'R' ? 'Retenu(e) GAIA' : m.flag === 'N' ? 'Non retenu(e)' : 'Sans session CI', dur: m.dureeGAIA, cp50: m.isCP50, none: true });
@@ -9534,8 +9701,8 @@ var SV = (function (g) {
       rows.push({ order: 1, code: g.code, lib: g.lib, st: 'pre', label: 'Préinscrit' + (g.sessions.length > 1 ? ' × ' + g.sessions.length : '') + (disp ? ' (disp.)' : ''), title: disp ? 'Candidature issue de la Liste des dispositifs' : 'Session CI en attente', dur: g.totalDur || (g.sessions[0] ? g.sessions[0].dur : null), cp50: g.isCP50, check: true, on: !!d.sim.selected[g.code], ing: g.ingenieur, group: g.group });
     });
     // Liste des dispositifs : les candidatures en attente sont déjà dans le simulateur ; les autres statuts sont listés pour information
-    data.dispModules.forEach(function (sd) { if (!(sd.statut >= 1 && sd.statut <= 3)) rows.push({ order: 2, code: sd.code, lib: sd.lib, st: 'other', label: sd.statutLabel + ' (disp.)', title: 'Liste des dispositifs', dur: sd.dur, cp50: sd.isCP50, none: true, group: sd.group }); });
-    if (!data.dispModules.length) data.orphelines.forEach(function (so) { rows.push({ order: 2, code: so.code, lib: so.lib, st: 'other', label: so.statutLabel + ' · hors GAIA', title: 'Session CI sans module GAIA ni dispositif correspondant', dur: so.dur, cp50: false, none: true, group: so.group }); });
+    data.dispModules.forEach(function (sd) { if (!(sd.statut >= 1 && sd.statut <= 3) && !acqSet[sd.code]) rows.push({ order: 2, code: sd.code, lib: sd.lib, st: 'other', label: sd.statutLabel + ' (disp.)', title: 'Liste des dispositifs', dur: sd.dur, cp50: sd.isCP50, none: true, group: sd.group }); });
+    if (!data.dispModules.length) data.orphelines.forEach(function (so) { if (acqSet[so.code]) return; rows.push({ order: 2, code: so.code, lib: so.lib, st: 'other', label: so.statutLabel + ' · hors GAIA', title: 'Session CI sans module GAIA ni dispositif correspondant', dur: so.dur, cp50: false, none: true, group: so.group }); });
     rows.sort(function (a, b) { return a.order - b.order || a.code.localeCompare(b.code); });
     h += '<div class="dr-sec dr-grow"><div class="dr-sec-h"><span class="section-title">Sessions · simulateur</span><span class="small muted">pré-coché avec vos Oui · <button type="button" class="btn-link" data-action="drawer-sim-all">tout cocher</button> · <button type="button" class="btn-link" data-action="drawer-sim-clear">décocher</button></span></div>';
     if (!rows.length) h += '<div class="hint">Aucune session dans le fichier source.</div>';
@@ -9621,7 +9788,7 @@ var SV = (function (g) {
   function compute() {
     var st = S();
     if (!st.source) return null;
-    var key = st.source.importedAt + '|' + (st.settings.discExclusions || []).join('\n') + '|' + st.gelVersion + '|' + (st.settings.gelQuotas ? 1 : 0) + '|' + (st.settings.gelExemptes || []).join(',');
+    var key = st.source.importedAt + '|' + (st.settings.discExclusions || []).join('\n') + '|' + st.gelVersion + '|' + (st.settings.gelQuotas ? 1 : 0) + '|' + (st.settings.gelExemptes || []).join(',') + '|' + (st.settings.gelDate || '');
     if (dep.cache && dep.cacheKey === key) return dep.cache;
     dep.cache = SV.computeDepassements(st.source.model, st.source.idx, st.settings); dep.cacheKey = key;
     if (dep.cache) SV.log('Dépassements 24h : ' + dep.cache.totalPersonnes + ' personne(s) dans CI — ' + dep.cache.list.length + ' au-delà de 24h (hors ' + dep.cache.nCancelled + ' ligne(s) annulée(s), ' + dep.cache.nCP50 + ' ligne(s) CP50 exclue(s) du total, ' + dep.cache.nDiscExcl + ' personne(s) exclue(s) par discipline)', 'info');
@@ -9867,6 +10034,8 @@ var SV = (function (g) {
           gl ? ui.plural(gl.personnes, 'personne') + ' · ' + ui.plural(gl.lignes, 'ligne') + (gl.ignorees ? ' · ' + gl.ignorees + ' ignorée(s)' : '') + ' · feuille « ' + esc(gl.sheetName || '') + ' » · ' + esc(ui.fmtWhen(gl.importedAt)) : 'Importez le fichier du gel pour pouvoir l\'activer.',
           '<div class="btn-group"><label class="btn" for="gel-file">' + (gl ? 'Remplacer…' : 'Importer le fichier…') + '</label><input type="file" id="gel-file" accept=".xlsx,.xls,.csv">' + (gl ? '<button type="button" class="btn btn-neutral" data-action="gel-clear">Retirer</button>' : '') + '</div>') +
         prefRow('Tenir compte du gel', 'Total = heures acquises + préinscriptions de la campagne 2, partout (colonne Total, sélection automatique, onglet Négociation, motifs).', ui.switchBtn('gelQuotas', !!s.gelQuotas)) +
+        prefRow('Date de gel', 'Dernier jour des préinscriptions de la campagne 1. Gel actif, une préinscription datée de ce jour ou d\'avant est remplacée par le gel : elle ne compte plus dans le total, la négociation ni la priorité (sauf sur le module affiché).' + (st.source && st.source.sansDate ? ' ' + st.source.sansDate + ' ligne(s) sans date dans la source : comptées par prudence.' : ''),
+          '<input type="date" class="input" data-change="gelDate" value="' + esc(s.gelDate || '2026-09-24') + '" aria-label="Date de gel">') + // v3.2.0-pre-alpha6.3
         prefRow('Modules exemptés du quota', 'Codes séparés par des virgules (ex. REP-EM0101). Leurs heures ne comptent ni dans l\'acquis ni dans la campagne 2, comme les ateliers CP50. Les dépassements 24 h (onglet et export) ne tiennent pas compte du gel.',
           '<input type="text" class="input" style="min-width:240px" data-change="gel-exemptes" value="' + esc((s.gelExemptes || []).join(', ')) + '" placeholder="Codes module" aria-label="Modules exemptés">') + '</div>';
       // 1 bis. Seuils minimum par offreur (tableau intégré)
@@ -9953,7 +10122,7 @@ var SV = (function (g) {
         h += '</div><div class="row" style="margin-top:12px"><button type="button" class="btn btn-primary" data-action="apply-colmap">Appliquer le mapping</button><button type="button" class="btn" data-action="reset-colmap">Valeurs par défaut</button></div></div>' +
           '<div><div class="section-title">Informations techniques</div><p class="hint">Stockage : ' + (st.storageMode === 'idb' ? 'IndexedDB' : st.storageMode === 'memory' ? 'mémoire (' + esc(st.storageReason) + ')' : '?') +
           (SV.storage.persisted !== null ? ' · persistance ' + (SV.storage.persisted ? 'accordée' : 'non garantie') : '') + '<span id="storage-estimate"></span><br>Navigateur : ' + esc(navigator.userAgent) +
-          '<br>Version ' + esc(SV.VERSION) + ' (build 2026-09-28) · SheetJS Community Edition 0.18.5 (Apache-2.0) · traitement 100 % local.</p></div>' +
+          '<br>Version ' + esc(SV.VERSION) + ' (build 2026-12-04) · SheetJS Community Edition 0.18.5 (Apache-2.0) · traitement 100 % local.</p></div>' +
           prefRow('Tout effacer', 'Supprime tout ce que l\'outil a enregistré sur cet ordinateur : fichier source, modules, décisions, réglages.', '<button type="button" class="btn btn-danger" data-action="clear-all">Tout effacer…</button>') + '</div>';
       }
       var nErr = ui.consoleLines.filter(function (l) { return l.level === 'err'; }).length;
@@ -10065,6 +10234,7 @@ var SV = (function (g) {
       if (name === 'seuil-value') { var sv = parseInt(el.value, 10); if (!isNaN(sv) && sv >= 0) SV.store.setSeuilValue(el.dataset.code, sv); return true; }
       if (name === 'cap-max' || name === 'cap-min') { var cv = el.value.trim() === '' ? null : parseInt(el.value, 10); if (cv === null || (!isNaN(cv) && cv >= 0)) SV.store.setCapacityValue(el.dataset.key, name === 'cap-max' ? 'max' : 'min', cv); return true; }
       if (name === 'defaultCapacity') { var dcap = parseInt(el.value, 10); if (!isNaN(dcap) && dcap >= 1) SV.store.setSetting('defaultCapacity', dcap); return true; }
+      if (name === 'gelDate') { if (/^\d{4}-\d{2}-\d{2}$/.test(el.value)) SV.store.setSetting('gelDate', el.value); return true; } // v3.2.0-pre-alpha6.3
       if (name === 'gel-exemptes') { SV.store.setSetting('gelExemptes', el.value.split(/[,;\s]+/).map(function (x) { return x.trim(); }).filter(Boolean)); return true; }
       if (name === 'excludeCancelledInTotal' || name === 'gelQuotas' || name === 'showMessages' || name === 'niceCase' || name === 'confirmBulk') { SV.store.setSetting(name, !!el.checked); return true; }
       if (name === 'console-level') return ui.views.console.onChange(name, el);
@@ -10133,6 +10303,7 @@ var SV = (function (g) {
     var h = '<table class="tbl auto-table"><colgroup><col style="width:10%"><col style="width:29%"><col style="width:11%"><col style="width:11%"><col style="width:14%"><col style="width:25%"></colgroup><thead><tr><th class="c-first">Module</th><th>Libellé</th><th class="right">Places libres</th><th class="right">Éligibles</th><th class="right t-ok">Oui proposés</th><th class="right c-last">Écartés</th></tr></thead><tbody>';
     res.report.forEach(function (r) {
       var out = [];
+      if (r.dejaC1) out.push(r.dejaC1 + ' déjà retenu' + (r.dejaC1 > 1 ? 's' : '') + ' en C1'); // v3.2.0-pre-alpha6.3
       if (r.overHours) out.push(r.overHours + ' > ' + res.threshold + ' h');
       if (r.prepa) out.push(r.prepa + ' Prépa');
       if (r.fstp) out.push(r.fstp + ' FSTP');
@@ -11291,7 +11462,7 @@ var SV = (function (g) {
     on: false, started: false, schema: null, schemaError: '', schemaWarn: [], cols: {},
     rows: [], byCle: {}, byKey: {}, lastRead: null, readError: '', readMs: 0, nRows: 0, nTotal: 0, nAutres: 0,
     queue: [], sending: false, offline: false, lastSync: null, bilan: null,
-    motifs: null, corrections: 0, hors: [], localOnly: [], localOnlyShown: false,
+    motifs: null, corrections: 0, hors: [], localOnly: [], localOnlyShown: false, disparues: [], // disparues : v3.2.0-pre-alpha6.3 (C11)
     sourceTable: '', lastPersist: 0, timers: {}
   };
 
@@ -11514,7 +11685,10 @@ var SV = (function (g) {
     Object.keys(S.decisions).forEach(function (k) {
       var d = S.decisions[k];
       if (!d || !byCode[d.modCode] || pend[k] || D.byKey[k]) return;
-      if (d.gristRowId) { list.push(Object.assign({}, d, { value: 'En attente', ts: Date.now(), gristRowId: null, gristVersion: 0, fromConsolide: true, motif: undefined })); return; } // ligne retirée de Grist
+      if (d.gristRowId) { // ligne retirée de Grist
+        if (d.value === 'Oui' || d.value === 'Non') { D.disparues.push({ key: k, value: d.value, at: Date.now() }); log('décision disparue de Grist : ' + who(k) + ' (' + d.modCode + ') ' + d.value + ', remise en attente sur ce poste', 'warn'); } // v3.2.0-pre-alpha6.3 (C11)
+        list.push(Object.assign({}, d, { value: 'En attente', ts: Date.now(), gristRowId: null, gristVersion: 0, fromConsolide: true, motif: undefined })); return;
+      }
       if (d.value === 'Oui' || d.value === 'Non') localOnly.push(k);
     });
     D.localOnly = localOnly;
@@ -11691,6 +11865,7 @@ var SV = (function (g) {
     if (upd.length) actions.push(['BulkUpdateRecord', T.etat, updIds, bulkCols(upd)]);
     if (add.length) actions.push(['BulkAddRecord', T.etat, add.map(function () { return null; }), bulkCols(add)]);
     if (jr.length) actions.push(['BulkAddRecord', T.journal, jr.map(function () { return null; }), bulkCols(jr)]);
+    log('envoi de ' + lot.length + ' décision(s) : ' + lot.slice(0, 5).map(function (s) { return s.ctx.nom + ' ' + s.ctx.prenom + ' (' + s.ctx.code + ') ' + s.val + ' v' + s.version + (s.r ? '' : ', création'); }).join(' ; ') + (lot.length > 5 ? ' …' : ''), 'info'); // v3.2.0-pre-alpha6.3 (C12)
     return wt(api().applyUserActions(actions), 60000, 'écriture dans Grist').then(function (res) {
       var rv = res && res.retValues ? res.retValues : [], newIds = upd.length ? rv[1] : rv[0], k = 0, now = Date.now(), tags = [];
       lot.forEach(function (s) {
@@ -11701,6 +11876,7 @@ var SV = (function (g) {
         upsertRow(row); tags.push({ key: s.it.key, info: { gristRowId: row.id, gristVersion: row.version, gristCle: row.cle } }); qDrop(s.it.key); bilan.envoyees++;
       });
       if (tags.length && SV.store.tagGrist) SV.store.tagGrist(tags);
+      log(lot.length + ' décision(s) enregistrée(s) par Grist', 'ok'); // v3.2.0-pre-alpha6.3 (C12)
       D.offline = false;
     }, function (e) {
       if (isNetwork(e)) throw e;
@@ -11850,6 +12026,10 @@ var SV = (function (g) {
       h += '<div class="banner banner-warn"><span>⇅</span><span class="grow"><strong>' + D.localOnly.length + ' décision(s) de ce poste ne sont pas dans Grist</strong> (prises avant la pré-alpha6, ou importées d\'une session). Grist fait foi pour l\'équipe : envoie-les, ou retire-les de ce poste (un point de restauration est créé avant).</span>' +
         '<button class="btn btn-sm btn-primary" data-action="gd-send-local">Envoyer à Grist</button><button class="btn btn-sm" data-action="gd-drop-local">Retirer de ce poste</button><button class="btn btn-sm" data-action="gd-later-local">Plus tard</button></div>';
     }
+    if (D.disparues.length) { // v3.2.0-pre-alpha6.3 (C11)
+      h += '<div class="banner banner-err"><span>!</span><span class="grow"><strong>' + D.disparues.length + ' décision(s) disparue(s) de Grist</strong> (ligne supprimée ou annulée dans le document, par exemple un Ctrl+Z fait hors du widget). Elles sont repassées « En attente » sur ce poste : ' +
+        D.disparues.slice(0, 6).map(function (x) { return esc(who(x.key)) + ' · ' + esc(x.key.split('|').slice(2).join('|')) + ' (était ' + esc(x.value) + ')'; }).join(' ; ') + (D.disparues.length > 6 ? ' …' : '') + '. Reprends-les si elles étaient voulues.</span><button class="btn btn-sm" data-action="gd-ack-disparues">Vu</button></div>';
+    }
     if (D.hors.length) {
       h += '<div class="banner banner-warn"><span>✎</span><span class="grow"><strong>' + D.hors.length + ' ligne(s) de ' + CFG.t.etat + ' modifiée(s) hors du Vérificateur</strong> (dans la grille, sans trace dans le journal) : ' +
         D.hors.slice(0, 5).map(function (r) { return esc(r.nom + ' ' + r.prenom) + ' · ' + esc(r.code) + ' → ' + esc(r.value) + (r.auteur ? ' par ' + esc(r.auteur) : '') + (r.ts ? ' le ' + esc(fmtT(r.ts)) : ''); }).join(' ; ') + (D.hors.length > 5 ? '…' : '') + '</span></div>';
@@ -11871,6 +12051,7 @@ var SV = (function (g) {
     A['gd-send-local'] = function () { D.localOnlyShown = false; sendLocalOnly(); };
     A['gd-drop-local'] = function () { D.localOnlyShown = false; dropLocalOnly(); };
     A['gd-later-local'] = function () { D.localOnlyShown = false; render(); };
+    A['gd-ack-disparues'] = function () { D.disparues = []; render(); }; // v3.2.0-pre-alpha6.3 (C11)
     A['gd-copy-ident'] = function () {
       var t = SV.identite.proposalsTsv(SV.identite.proposals(st().modules));
       var done = function () { SV.ui.toast('Corrections proposées copiées : colle-les dans ' + CFG.t.corr + ' après vérification', 'ok', 5000); };
@@ -11902,12 +12083,14 @@ var SV = (function (g) {
   function fmtH(h) { return SV.ui && SV.ui.fmtH ? SV.ui.fmtH(h) : String(h); }
   /** Raisons de confirmer un Oui (null : rien à signaler). */
   function overQuota(m, c) {
-    if (!m || !c || c.noSource || c.discExcluded || m.isCP50 || (SV.gelExempt && SV.gelExempt(m.code))) return null;
+    var dup = c && c.acquisCeModule ? ['Déjà retenu(e) en campagne 1 sur ce module : ses heures sont dans le gel, un Oui lui ferait suivre deux fois la même formation'] : []; // v3.2.0-pre-alpha6.3 (C8)
+    if (!m || !c || c.noSource || c.discExcluded || m.isCP50 || (SV.gelExempt && SV.gelExempt(m.code))) return dup.length ? dup : null;
     var lim = SV.store.state.settings.threshold; lim = typeof lim === 'number' && lim > 0 ? lim : 24;
     var r = [];
     if (typeof c.totalHeures === 'number' && c.totalHeures > lim) r.push('Total ' + fmtH(c.totalHeures) + ' h, au-delà de ' + lim + ' h');
     var gi = SV.grist && SV.grist.gelInfo ? SV.grist.gelInfo(c.personKey, c.gelId) : null;
     if (gi && gi.acquis >= gi.limite && !gi.modules.some(function (x) { return x.code === m.code && !x.exempt; })) r.push('C1 ' + fmtH(gi.acquis) + ' h · quota atteint en campagne 1');
+    r = dup.concat(r);
     return r.length ? r : null;
   }
   function name(c) { return (c.nomAff || c.nom2 || '') + ' ' + (c.prenomAff || c.prenom2 || ''); }
@@ -11917,6 +12100,8 @@ var SV = (function (g) {
     var m = SV.store.getModule(moduleId), args = arguments;
     if (!m || !m.code || !SV.ui || !SV.ui.confirm) return single.apply(SV.store, args);
     var c = SV.store.candidateOf(m, personKey), before = SV.store.decisionValue(personKey, m.code);
+    SV.log('Clic ' + value + ' : ' + (c ? name(c) : personKey) + ' (' + m.code + '), avant : ' + before, 'info'); // v3.2.0-pre-alpha6.3 (C12)
+    if (recalcul()) return Promise.resolve(0); // v3.2.0-pre-alpha6.3 (C13)
     var ask = value === 'Oui' && before !== 'Oui' ? overQuota(m, c) : null;
     var go = function () {
       return single.apply(SV.store, args).then(function (n) {
@@ -11926,7 +12111,7 @@ var SV = (function (g) {
       });
     };
     if (!ask) return go();
-    return SV.ui.confirm('', { title: 'Oui au-delà de la limite d\'heures', ok: 'Confirmer le Oui', cancel: 'Annuler',
+    return SV.ui.confirm('', { title: 'Oui à confirmer', ok: 'Confirmer le Oui', cancel: 'Annuler',
       html: '<p><strong>' + SV.esc(name(c)) + '</strong> sur le module ' + SV.esc(m.code) + ' :</p><ul style="margin:8px 0 8px 18px">' + ask.map(function (x) { return '<li>' + SV.esc(x) + '</li>'; }).join('') + '</ul>' +
         '<p class="muted">Rien n\'est bloqué : confirme si ce Oui est voulu (négociation, priorité, accord du garant).</p>' })
       .then(function (ok) { if (!ok) { SV.log('Oui non confirmé : ' + name(c) + ' (' + m.code + ')', 'info'); return 0; } SV.log('Oui confirmé au-delà de la limite : ' + name(c) + ' (' + m.code + ') · ' + ask.join(' ; '), 'warn'); return go(); });
@@ -11934,6 +12119,8 @@ var SV = (function (g) {
 
   SV.store.setDecisionsBulk = function (moduleId, personKeys, value) {
     var m = SV.store.getModule(moduleId), args = arguments;
+    SV.log('Décision groupée ' + value + ' : ' + (personKeys || []).length + ' personne(s) (' + (m ? m.code : '?') + ')', 'info'); // v3.2.0-pre-alpha6.3 (C12)
+    if (recalcul()) return Promise.resolve(0); // v3.2.0-pre-alpha6.3 (C13)
     if (value !== 'Oui' || !m || !m.code || !SV.ui || !SV.ui.confirm) return bulk.apply(SV.store, args);
     var hits = [];
     (personKeys || []).forEach(function (k) {
@@ -11948,7 +12135,16 @@ var SV = (function (g) {
         '<p class="muted">Rien n\'est bloqué. Pour les écarter, filtre la liste (≤ 24 h) avant « Oui à tous ».</p>' })
       .then(function (ok) { return ok ? bulk.apply(SV.store, args) : 0; });
   };
-  SV.gardeFous = { overQuota: overQuota };
+  /** v3.2.0-pre-alpha6.3 (C13) : pendant une extraction du fichier source (« Chargement », quelques secondes après l'ouverture),
+   *  aucune décision n'est prise : les totaux et les candidats sont en cours de recalcul (cause probable de P10). */
+  function recalcul() {
+    if (SV.store.state.sourceStatus !== 'loading') return false;
+    if (SV.ui && SV.ui.toast) SV.ui.toast('Recalcul en cours : décision non enregistrée. Réessaie dans quelques secondes.', 'warn', 3000);
+    SV.log('Décision refusée : extraction du fichier source en cours (« Recalcul en cours »)', 'warn');
+    return true;
+  }
+  SV.store.subscribe(function () { if (typeof document !== 'undefined' && document.body) document.body.classList.toggle('sv-recalcul', SV.store.state.sourceStatus === 'loading'); });
+  SV.gardeFous = { overQuota: overQuota, recalcul: recalcul };
 })(SV);
 /* ===== 99-main.js ===== */
 /* Démarrage de l'application. */

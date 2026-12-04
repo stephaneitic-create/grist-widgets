@@ -2246,7 +2246,7 @@ var SV = (function (g) {
     var rows = [], persons = {}, heures = 0;
     Object.keys(ouiByPerson).forEach(function (key) {
       var ciRows = idx.ciByPerson.get(key) || [];
-      var h = SV.hoursForPerson(src, idx, ciRows, hoursOpts);
+      var h = SV.hoursForPerson(src, idx, ciRows, hoursOpts, key); // clé : v3.2.0-pre-alpha6.3 (C17), sans elle le gel était ignoré
       var names = idx.personNames.get(key) || fromModules(key) || { nom: key.split('|')[0], prenom: key.split('|')[1] || '' };
       var disc = '', stages = [], seen = {}, done = {};
       ciRows.forEach(function (r) {
@@ -2278,7 +2278,7 @@ var SV = (function (g) {
       // Heures encore en attente dans SOFIA sur les stages acceptés : elles s'ajoutent aux heures déjà retenues
       var pending = 0;
       stages.forEach(function (sg) { if (!sg.retenu && !sg.cp50 && sg.dur !== null && sg.dur !== undefined) pending += sg.dur; });
-      var inscrites = SV.round2(h.convoquees + pending);
+      var inscrites = SV.round2(h.convoquees + pending + (h.acquis || 0)); // acquis : v3.2.0-pre-alpha6.3 (C17, P19)
       stages.forEach(function (sg) {
         var d = oui[key + '|' + sg.code], sp = splitLib(sg.lib);
         persons[key] = true;
@@ -2632,7 +2632,7 @@ var SV = (function (g) {
       var names = idx.personNames.get(key) || { nom: key.split('|')[0], prenom: key.split('|')[1] || '' };
       persons.push({ key: key, nom: names.nom, prenom: names.prenom, disc: disc, etab: SV.str(SV.cell(ci, r0, cm.f1_etab)).trim(),
         mail: SV.str(SV.cell(ci, r0, cm.f1_mail)).trim(), total: h.total, convoquees: h.convoquees,
-        inscrites: SV.round2(h.convoquees + ouiH), ouiHeures: SV.round2(ouiH),
+        inscrites: SV.round2(h.convoquees + ouiH + (h.acquis || 0)), ouiHeures: SV.round2(ouiH), acquisC1: h.acquis || 0, // acquis : v3.2.0-pre-alpha6.3 (C17, P19)
         candidatures: pr.candidatures, settled: pr.settled, priority: pr.priority, priorities: pr.priorities, exAequo: pr.exAequo, priorityCode: pr.priorityCode, priorityStage: pr.priorityStage,
         ingenieurs: pr.ingenieurs, ingenieursOuverts: pr.ingenieursOuverts, multiIng: pr.ingenieursOuverts.length > 1, underCount: pr.underCount, closedCount: pr.closedCount,
         loadedCount: pr.candidatures.filter(function (c) { return c.loaded; }).length });
@@ -5186,7 +5186,7 @@ var SV = (function (g) {
     var rows = [], persons = {}, heures = 0;
     Object.keys(ouiByPerson).forEach(function (key) {
       var ciRows = idx.ciByPerson.get(key) || [];
-      var h = SV.hoursForPerson(src, idx, ciRows, hoursOpts);
+      var h = SV.hoursForPerson(src, idx, ciRows, hoursOpts, key); // clé : v3.2.0-pre-alpha6.3 (C17), sans elle le gel était ignoré
       var names = idx.personNames.get(key) || fromModules(key) || { nom: key.split('|')[0], prenom: key.split('|')[1] || '' };
       var disc = '', stages = [], seen = {}, done = {};
       ciRows.forEach(function (r) {
@@ -5218,7 +5218,7 @@ var SV = (function (g) {
       // Heures encore en attente dans SOFIA sur les stages acceptés : elles s'ajoutent aux heures déjà retenues
       var pending = 0;
       stages.forEach(function (sg) { if (!sg.retenu && !sg.cp50 && sg.dur !== null && sg.dur !== undefined) pending += sg.dur; });
-      var inscrites = SV.round2(h.convoquees + pending);
+      var inscrites = SV.round2(h.convoquees + pending + (h.acquis || 0)); // acquis : v3.2.0-pre-alpha6.3 (C17, P19)
       stages.forEach(function (sg) {
         var d = oui[key + '|' + sg.code], sp = splitLib(sg.lib);
         persons[key] = true;
@@ -5572,7 +5572,7 @@ var SV = (function (g) {
       var names = idx.personNames.get(key) || { nom: key.split('|')[0], prenom: key.split('|')[1] || '' };
       persons.push({ key: key, nom: names.nom, prenom: names.prenom, disc: disc, etab: SV.str(SV.cell(ci, r0, cm.f1_etab)).trim(),
         mail: SV.str(SV.cell(ci, r0, cm.f1_mail)).trim(), total: h.total, convoquees: h.convoquees,
-        inscrites: SV.round2(h.convoquees + ouiH), ouiHeures: SV.round2(ouiH),
+        inscrites: SV.round2(h.convoquees + ouiH + (h.acquis || 0)), ouiHeures: SV.round2(ouiH), acquisC1: h.acquis || 0, // acquis : v3.2.0-pre-alpha6.3 (C17, P19)
         candidatures: pr.candidatures, settled: pr.settled, priority: pr.priority, priorities: pr.priorities, exAequo: pr.exAequo, priorityCode: pr.priorityCode, priorityStage: pr.priorityStage,
         ingenieurs: pr.ingenieurs, ingenieursOuverts: pr.ingenieursOuverts, multiIng: pr.ingenieursOuverts.length > 1, underCount: pr.underCount, closedCount: pr.closedCount,
         loadedCount: pr.candidatures.filter(function (c) { return c.loaded; }).length });
@@ -10487,10 +10487,12 @@ var SV = (function (g) {
       '<div class="cl-eff" title="' + esc(effTitle(c)) + '">' + effText(c) + '</div></div>';
   }
   /** Détail du chiffre vert : ce qui est déjà acquis dans SOFIA et ce qui vient des décisions pas encore remontées. */
-  function insTitle(p) {
-    return 'Heures déjà inscrites : ' + ui.fmtH(p.inscrites) + ' h' +
-      (p.ouiHeures ? ' = ' + ui.fmtH(p.convoquees) + ' h retenues dans SOFIA + ' + ui.fmtH(p.ouiHeures) + ' h acceptées (ici ou dans Grist), pas encore remontées dans SOFIA'
-        : ' retenues dans SOFIA') + ' · limite ' + (S().settings.threshold || 24) + ' h';
+  function insTitle(p) { // v3.2.0-pre-alpha6.3 (C17) : acquis de la campagne 1 détaillé
+    var parts = [];
+    if (p.acquisC1) parts.push(ui.fmtH(p.acquisC1) + ' h acquises en campagne 1 (gel)');
+    parts.push(ui.fmtH(p.convoquees) + ' h retenues dans SOFIA');
+    if (p.ouiHeures) parts.push(ui.fmtH(p.ouiHeures) + ' h acceptées (ici ou dans Grist), pas encore remontées dans SOFIA');
+    return 'Heures déjà inscrites : ' + ui.fmtH(p.inscrites) + ' h = ' + parts.join(' + ') + ' · limite ' + (S().settings.threshold || 24) + ' h';
   }
   function personRow(p, ctxIng) {
     var others = p.ingenieursOuverts.filter(function (i) { return !(ctxIng && SV.ingInclut(i, ctxIng)); }); // v3.2.0-pre-alpha6.1
@@ -10828,7 +10830,7 @@ var SV = (function (g) {
     p.rows.forEach(function (r) { if (r.dur) heures += r.dur; });
     return '<div class="board-person" data-key="' + esc(p.key) + '">' +
       '<div class="bp-who"><div class="bp-name"><span class="nm" title="' + esc(p.nom + ' ' + p.prenom) + '">' + esc(p.nom) + ' <span>' + esc(p.prenom) + '</span></span>' +
-      '<span class="hrs"><span class="ins" title="Heures inscrites, tous modules confondus : retenues dans SOFIA + candidatures acceptées">' + ui.fmtH(p.inscrites) + ' h</span>' +
+      '<span class="hrs"><span class="ins" title="Heures inscrites, tous modules confondus : acquis de la campagne 1 (gel) + retenues dans SOFIA + candidatures acceptées">' + ui.fmtH(p.inscrites) + ' h</span>' +
       '<span class="pre" title="Total des heures de préinscription">(' + ui.fmtH(p.totalPreinscrit) + ' h)</span></span></div>' +
       '<div class="bp-meta" title="' + esc(p.disc) + '">' + esc(nice ? ui.sentenceCase(p.disc) : p.disc) + '</div>' +
       '<div class="bp-meta" title="Inscriptions affichées et somme de leurs durées">' + ui.plural(p.rows.length, 'inscription') + ' · ' + ui.fmtH(SV.round2(heures)) + ' h</div></div>' +

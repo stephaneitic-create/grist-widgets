@@ -432,6 +432,8 @@ body.sv-recalcul .seg[data-key] button{opacity:.4;cursor:progress}
 .log-line.ok{color:#7edb9a}
 .log-line.warn{color:#f0b429}
 .log-line.err{color:#f87171}
+.log-line.sep{color:#cbd5e1;border-top:1px dashed #64748b;margin:6px 0;padding-top:4px}
+.log-line.old{opacity:.7}
 .log-ts{color:#666;margin-right:6px}
 
 /* ---- Modales et toasts ---- */
@@ -7390,6 +7392,8 @@ var SV = (function (g) {
   function setSourceModel(meta, model) {
     state.source = { name: meta.name, size: meta.size, lastModified: meta.lastModified, importedAt: meta.importedAt, model: model, idx: SV.buildIndexes(model) };
     state.sourceStatus = 'ready'; state.sourceError = '';
+    // v3.2.0-pre-alpha6.3 (C16) : trace de la version du modèle que CETTE version a enregistré ou relu (détection d'une autre version)
+    try { if (model.modelVersion === SV.MODEL_VERSION) window.localStorage.setItem('SV_modele_' + (SV.dbNameOverride || 'local'), JSON.stringify({ v: model.modelVersion, at: Date.now(), app: SV.VERSION })); } catch (e) {}
     model.warnings.forEach(function (w) { SV.log(w, 'warn'); });
     // v3.2.0-pre-alpha6.3 (C8) : une ligne sans date n'est jamais écartée par la date de gel ; elle est comptée par prudence
     var sansDate = 0; if (model.ci && model.ci.dateIdx >= 0) model.ci.rows.forEach(function (r) { if (SV.ciDay(model.ci, r) === null) sansDate++; });
@@ -7436,6 +7440,11 @@ var SV = (function (g) {
           setSourceModel(meta, model);
           SV.log('Fichier source restauré depuis la sauvegarde locale (' + meta.name + ')', 'ok');
           return true;
+        }
+        var marque = null; try { marque = JSON.parse(window.localStorage.getItem('SV_modele_' + (SV.dbNameOverride || 'local')) || 'null'); } catch (e) {} // v3.2.0-pre-alpha6.3 (C16)
+        if (model && model.modelVersion !== SV.MODEL_VERSION && marque && marque.v === SV.MODEL_VERSION) {
+          state.autreVersion = { v: model.modelVersion, at: marque.at };
+          SV.log('ALERTE : une autre version du Vérificateur a réécrit la base locale de ce poste (modèle v' + model.modelVersion + ' trouvé ; cette version avait laissé un modèle v' + SV.MODEL_VERSION + ' le ' + SV.fmtDateFR(new Date(marque.at)) + ' à ' + SV.fmtTimeFR(new Date(marque.at)) + '). Un autre widget Vérificateur tourne sur ce document ou ce poste : à retirer.', 'err');
         }
         if (!meta.blob) throw new Error('Modèle stocké incompatible et binaire absent');
         SV.log('Modèle local obsolète ou mapping modifié — nouvelle extraction du fichier source (' + (!model ? 'aucun modèle enregistré sur ce poste' : model.modelVersion !== SV.MODEL_VERSION ? 'modèle en version ' + model.modelVersion + ', ' + SV.MODEL_VERSION + ' attendue' : 'correspondance des colonnes modifiée') + ')', 'info'); // v3.2.0-pre-alpha6.3 (C13)
@@ -8548,6 +8557,9 @@ var SV = (function (g) {
     if (st.sourceStatus === 'loading') {
       h += '<div class="banner banner-info"><span>⏳</span><span>' + esc(st.sourceProgress.label || 'Chargement du fichier source…') + '</span><div class="progress"><div style="width:' + st.sourceProgress.pct + '%"></div></div><span class="tnum">' + st.sourceProgress.pct + ' %</span></div>';
     }
+    if (st.autreVersion) { // v3.2.0-pre-alpha6.3 (C16)
+      h += '<div class="banner banner-err"><span>⚠</span><span class="grow"><strong>Une autre version du Vérificateur tourne sur ce poste</strong> : elle a réécrit les données locales (modèle v' + st.autreVersion.v + ' au lieu de v' + SV.MODEL_VERSION + '), ce qui force une nouvelle extraction et peut mélanger les modules et les décisions du poste. Retire l\'autre widget du document (ou l\'autre page ouverte), puis « Nouvelle campagne » dans les Réglages. Détail dans la console.</span></div>';
+    }
     if (st.importProgress) {
       h += '<div class="banner banner-info"><span>⏳</span><span>Import des préinscriptions : ' + st.importProgress.done + ' / ' + st.importProgress.total + '</span><span class="small grow ellipsis">' + esc(st.importProgress.current) + '</span></div>';
     }
@@ -8652,10 +8664,30 @@ var SV = (function (g) {
   };
 
   // ---------------- Console (journal) ----------------
+  // v3.2.0-pre-alpha6.3 (C16) : la console survit au rechargement de la page (retour sur le widget, F5) : les 1 000 dernières
+  // lignes sont gardées dans le stockage local du navigateur, propre à ce poste (elles contiennent des noms : nettoyage de fin
+  // de tests). Un séparateur marque chaque redémarrage. « Effacer » vide aussi ce stockage.
+  var CONSOLE_KEY = 'SV_console_v1', CONSOLE_MAX = 1000, consoleTimer = null, consoleLoaded = false;
+  function consoleSave() {
+    clearTimeout(consoleTimer); consoleTimer = null;
+    try { window.localStorage.setItem(CONSOLE_KEY, JSON.stringify(ui.consoleLines.filter(function (l) { return l.level !== 'sep'; }).slice(-CONSOLE_MAX).map(function (l) { return [l.ts.getTime(), l.level, l.msg]; }))); } catch (e) {}
+  }
+  function consoleLoad() {
+    consoleLoaded = true;
+    var old = [];
+    try { old = JSON.parse(window.localStorage.getItem(CONSOLE_KEY) || '[]') || []; } catch (e) { old = []; }
+    old.forEach(function (a) { if (Array.isArray(a)) ui.consoleLines.push({ ts: new Date(a[0]), level: a[1] || 'info', msg: String(a[2] || ''), old: true }); });
+    if (old.length) ui.consoleLines.push({ ts: new Date(), level: 'sep', msg: '— rechargement de la page : ' + old.length + ' ligne(s) précédente(s) conservée(s) ci-dessus —' });
+    try { window.addEventListener('pagehide', consoleSave); } catch (e) {}
+  }
+  ui.consoleSave = consoleSave;
+  ui.consoleClearStored = function () { try { window.localStorage.removeItem(CONSOLE_KEY); } catch (e) {} };
   ui.consoleLog = function (msg, level) {
+    if (!consoleLoaded) consoleLoad();
     ui.consoleLines.push({ ts: new Date(), msg: msg, level: level || 'info' });
     if (ui.consoleLines.length > 2000) ui.consoleLines.splice(0, ui.consoleLines.length - 2000);
     if (ui.views.console && ui.views.console.append) ui.views.console.append(ui.consoleLines[ui.consoleLines.length - 1]);
+    if (!consoleTimer) consoleTimer = setTimeout(consoleSave, 800);
   };
 
   // ---------------- Délégation d'événements ----------------
@@ -10256,14 +10288,17 @@ var SV = (function (g) {
   var ui = SV.ui, esc = SV.esc;
   var level = 'all';
   function line(l) {
-    return '<div class="log-line ' + l.level + '"><span class="log-ts">[' + l.ts.toLocaleTimeString('fr-FR') + ']</span>' + esc(l.msg) + '</div>';
+    return '<div class="log-line ' + l.level + (l.old ? ' old' : '') + '"><span class="log-ts">[' + stamp(l) + ']</span>' + esc(l.msg) + '</div>';
+  }
+  /** v3.2.0-pre-alpha6.3 (C16) : heure, précédée de la date pour une ligne d'un autre jour. */
+  function stamp(l) { return (l.ts.toDateString() !== new Date().toDateString() ? l.ts.toLocaleDateString('fr-FR') + ' ' : '') + l.ts.toLocaleTimeString('fr-FR');
   }
   var view = {
     render: function () {
       var lines = ui.consoleLines.filter(function (l) { return level === 'all' || l.level === level || (level === 'warn' && l.level === 'err'); });
       return '<div class="console-box"><div class="console-header"><span>● Journal — ' + lines.length + ' ligne(s)</span><div class="row">' +
         '<select data-change="console-level"><option value="all"' + (level === 'all' ? ' selected' : '') + '>Tout</option><option value="warn"' + (level === 'warn' ? ' selected' : '') + '>Avertissements et erreurs</option><option value="err"' + (level === 'err' ? ' selected' : '') + '>Erreurs</option></select>' +
-        '<button data-action="console-copy">Copier</button><button data-action="console-clear">Effacer</button></div></div><div id="console-output">' + lines.map(line).join('') + '</div></div>' +
+        '<button data-action="console-copy">Copier</button><button data-action="console-save">Enregistrer (.txt)</button><button data-action="console-clear">Effacer</button></div></div><div id="console-output">' + lines.map(line).join('') + '</div></div>' +
         '<p class="hint" style="margin-top:8px">En cas de problème : notez l\'action effectuée, copiez ce journal et transmettez-le à l\'administrateur de l\'outil.</p>';
     },
     after: function () { var o = document.getElementById('console-output'); if (o) o.scrollTop = o.scrollHeight; },
@@ -10274,9 +10309,10 @@ var SV = (function (g) {
       o.insertAdjacentHTML('beforeend', line(l)); o.scrollTop = o.scrollHeight;
     },
     onAction: function (action) {
-      if (action === 'console-clear') { ui.consoleLines.length = 0; ui.render(); return true; }
+      if (action === 'console-clear') { ui.consoleLines.length = 0; if (ui.consoleClearStored) ui.consoleClearStored(); ui.render(); return true; }
+      if (action === 'console-save') { ui.download(texte(), 'Console_Verificateur_' + SV.stampFile(new Date()) + '.txt', 'text/plain;charset=utf-8'); return true; } // v3.2.0-pre-alpha6.3 (C16)
       if (action === 'console-copy') {
-        var txt = ui.consoleLines.map(function (l) { return '[' + l.ts.toLocaleTimeString('fr-FR') + '] ' + l.level.toUpperCase() + ' ' + l.msg; }).join('\n');
+        var txt = texte();
         var done = function () { ui.toast('Journal copié dans le presse-papiers', 'ok'); };
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { fallback(txt); done(); });
         else { fallback(txt); done(); }
@@ -10286,6 +10322,7 @@ var SV = (function (g) {
     },
     onChange: function (name, el) { if (name === 'console-level') { level = el.value; ui.render(); return true; } return false; }
   };
+  function texte() { return ui.consoleLines.map(function (l) { return '[' + stamp(l) + '] ' + l.level.toUpperCase() + ' ' + l.msg; }).join('\r\n'); } // v3.2.0-pre-alpha6.3 (C16)
   function fallback(txt) { var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); }
   ui.views.console = view;
 })(SV);

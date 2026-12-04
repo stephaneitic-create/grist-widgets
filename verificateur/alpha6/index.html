@@ -1187,8 +1187,8 @@ var SV = (function (g) {
     if (!rows) return { rows: null, sheetNames: wb.SheetNames.slice() };
     var out = [];
     // v3.2.0-alpha5 : colonnes « Courriel » et « Discipline » repérées par leur en-tête (pas « Courriel établissement »)
-    var iMail = -1, iDisc = -1;
-    (rows[0] || []).forEach(function (h, j) { var n = SV.norm(h); if (iMail < 0 && /^(courriel|mail|e-mail|email|adresse mail)$/.test(n)) iMail = j; if (iDisc < 0 && n === 'discipline') iDisc = j; });
+    var iMail = -1, iDisc = -1, iOrdre = -1; // iOrdre : v3.2.0-pre-alpha6.3 (C15)
+    (rows[0] || []).forEach(function (h, j) { var n = SV.norm(h); if (iMail < 0 && /^(courriel|mail|e-mail|email|adresse mail)$/.test(n)) iMail = j; if (iDisc < 0 && n === 'discipline') iDisc = j; if (iOrdre < 0 && /^ordre( de)? preinscription/.test(n)) iOrdre = j; });
     for (var i = 1; i < rows.length; i++) {
       var row = rows[i];
       if (SV.isRowEmpty(row)) continue;
@@ -1199,7 +1199,8 @@ var SV = (function (g) {
         .map(function (idx) { return idx < 0 ? '' : SV.str(row[idx]).trim(); })
         .filter(function (p) { return p !== ''; });
       out.push({ nom: nom, prenom: prenom, message: SV.str(row[SV.FIXED.F2_MESSAGE]).trim(), affectation: affParts.join(' '),
-        mail: iMail >= 0 ? SV.str(row[iMail]).trim().toLowerCase() : '', disc: iDisc >= 0 ? SV.str(row[iDisc]).trim() : '' });
+        mail: iMail >= 0 ? SV.str(row[iMail]).trim().toLowerCase() : '', disc: iDisc >= 0 ? SV.str(row[iDisc]).trim() : '',
+        ordre: iOrdre >= 0 && !isNaN(parseInt(row[iOrdre], 10)) ? parseInt(row[iOrdre], 10) : out.length + 1 }); // ordre : v3.2.0-pre-alpha6.3 (C15), à défaut la position dans le fichier
     }
     return { rows: out, sheetNames: wb.SheetNames.slice(), rawCount: rows.length - 1 };
   }
@@ -1735,7 +1736,7 @@ var SV = (function (g) {
         acquisMods: h.acquisMods || [], acquisCeModule: !!(h.acquisMods && h.acquisMods.indexOf(String(modCode).trim()) !== -1), // v3.2.0-pre-alpha6.3 heuresCP50: h.cp50,
         grade: grade, isFSTP: idx.fstpSet.has(key), isNeo: idx.neoSet.has(key), isPrepaConcours: idx.prepaSet.has(key),
         foundCI: !!foundCI, foundGAIA: !!foundGAIA, notInAny: notInAny, notInCI: notInCI, notInGAIA: notInGAIA,
-        message: row.message || '', gaiaOnly: gaiaOnly, secteurGAIA: secteurGAIA, secteur: secteur,
+        message: row.message || '', gaiaOnly: gaiaOnly, ordre: typeof row.ordre === 'number' ? row.ordre : i + 1, // ordre : v3.2.0-pre-alpha6.3 (C15) secteurGAIA: secteurGAIA, secteur: secteur,
         discExcluded: !!excl[SV.norm(disc)], homonymeSuspect: homonyme,
         dureeCeModule: onMod.n ? onMod.total : null, pendingCeModule: onMod.n ? onMod.pending : null
       });
@@ -4126,8 +4127,8 @@ var SV = (function (g) {
     if (!rows) return { rows: null, sheetNames: wb.SheetNames.slice() };
     var out = [];
     // v3.2.0-alpha5 : colonnes « Courriel » et « Discipline » repérées par leur en-tête (pas « Courriel établissement »)
-    var iMail = -1, iDisc = -1;
-    (rows[0] || []).forEach(function (h, j) { var n = SV.norm(h); if (iMail < 0 && /^(courriel|mail|e-mail|email|adresse mail)$/.test(n)) iMail = j; if (iDisc < 0 && n === 'discipline') iDisc = j; });
+    var iMail = -1, iDisc = -1, iOrdre = -1; // iOrdre : v3.2.0-pre-alpha6.3 (C15)
+    (rows[0] || []).forEach(function (h, j) { var n = SV.norm(h); if (iMail < 0 && /^(courriel|mail|e-mail|email|adresse mail)$/.test(n)) iMail = j; if (iDisc < 0 && n === 'discipline') iDisc = j; if (iOrdre < 0 && /^ordre( de)? preinscription/.test(n)) iOrdre = j; });
     for (var i = 1; i < rows.length; i++) {
       var row = rows[i];
       if (SV.isRowEmpty(row)) continue;
@@ -4138,7 +4139,8 @@ var SV = (function (g) {
         .map(function (idx) { return idx < 0 ? '' : SV.str(row[idx]).trim(); })
         .filter(function (p) { return p !== ''; });
       out.push({ nom: nom, prenom: prenom, message: SV.str(row[SV.FIXED.F2_MESSAGE]).trim(), affectation: affParts.join(' '),
-        mail: iMail >= 0 ? SV.str(row[iMail]).trim().toLowerCase() : '', disc: iDisc >= 0 ? SV.str(row[iDisc]).trim() : '' });
+        mail: iMail >= 0 ? SV.str(row[iMail]).trim().toLowerCase() : '', disc: iDisc >= 0 ? SV.str(row[iDisc]).trim() : '',
+        ordre: iOrdre >= 0 && !isNaN(parseInt(row[iOrdre], 10)) ? parseInt(row[iOrdre], 10) : out.length + 1 }); // ordre : v3.2.0-pre-alpha6.3 (C15), à défaut la position dans le fichier
     }
     return { rows: out, sheetNames: wb.SheetNames.slice(), rawCount: rows.length - 1 };
   }
@@ -4674,7 +4676,7 @@ var SV = (function (g) {
         acquisMods: h.acquisMods || [], acquisCeModule: !!(h.acquisMods && h.acquisMods.indexOf(String(modCode).trim()) !== -1), // v3.2.0-pre-alpha6.3 heuresCP50: h.cp50,
         grade: grade, isFSTP: idx.fstpSet.has(key), isNeo: idx.neoSet.has(key), isPrepaConcours: idx.prepaSet.has(key),
         foundCI: !!foundCI, foundGAIA: !!foundGAIA, notInAny: notInAny, notInCI: notInCI, notInGAIA: notInGAIA,
-        message: row.message || '', gaiaOnly: gaiaOnly, secteurGAIA: secteurGAIA, secteur: secteur,
+        message: row.message || '', gaiaOnly: gaiaOnly, ordre: typeof row.ordre === 'number' ? row.ordre : i + 1, // ordre : v3.2.0-pre-alpha6.3 (C15) secteurGAIA: secteurGAIA, secteur: secteur,
         discExcluded: !!excl[SV.norm(disc)], homonymeSuspect: homonyme,
         dureeCeModule: onMod.n ? onMod.total : null, pendingCeModule: onMod.n ? onMod.pending : null
       });
@@ -9176,6 +9178,7 @@ var SV = (function (g) {
         case 'decision': return DEC_ORDER[SV.store.decisionValue(c.personKey, module.code)];
         case 'message': return c.message ? (c.messageRead ? 1 : 0) : 2;
         case 'heuresConvoquees': case 'totalHeures': return c[sort.key];
+        case 'ordre': return typeof c.ordre === 'number' ? c.ordre : 1e9; // v3.2.0-pre-alpha6.3 (C15)
         default: return SV.norm(c[sort.key]);
       }
     };
@@ -9224,7 +9227,7 @@ var SV = (function (g) {
     var sub = (c.civ ? '<span class="civ">' + esc(c.civ) + '</span>' : '') + ui.badges(c) + ui.prioBadge(c, module) + ui.consolideBadges(c) + ui.motifBadge(c, module);
     var ctl = c.noSource ? '<span class="muted">—</span>' : '<span class="' + (c.foundCI ? 't-ok' : 't-ko') + '" title="' + (c.foundCI ? 'Présent' : 'Absent') + ' dans Candidatures individuelles">' + (c.foundCI ? '✓' : '✗') + ' CI</span><span class="' + (c.foundGAIA ? 't-ok' : 't-ko') + '" title="' + (c.foundGAIA ? 'Présent' : 'Absent') + ' dans GAIA">' + (c.foundGAIA ? '✓' : '✗') + ' GAIA</span>';
     return '<tr class="' + cls + '" data-action="row-click" data-key="' + esc(c.personKey) + '" data-module="' + esc(module.id) + '" data-row="' + i + '">' +
-      '<td class="c-n">' + (i + 1) + '</td>' +
+      '<td class="c-n" title="Ordre de préinscription dans SOFIA">' + (typeof c.ordre === 'number' ? c.ordre : i + 1) + '</td>' + // v3.2.0-pre-alpha6.3 (C15)
       '<td class="c-dec">' + ui.decisionSeg(module.id, c.personKey, dv) + '</td>' +
       '<td class="c-cand"' + (c.mail ? ' title="' + esc(c.mail) + '"' : '') + '><div class="cand-name"><span class="name">' + esc(c.nomAff) + '</span> <span class="pre">' + esc(c.prenomAff) + '</span>' + (SV.grist ? SV.grist.gelBadge(c, module) : '') + '</div>' + (sub ? '<div class="cand-sub">' + sub + '</div>' : '') + '</td>' +
       '<td class="c-disc"><div class="disc">' + (c.disc ? esc(disc) : '<span class="muted">—</span>') + (c.discExcluded ? ' <span class="badge badge-cp50" title="Discipline hors limite d\'heures">hors seuil</span>' : '') + '</div>' + (c.affectation ? '<div class="aff ellipsis" title="' + esc(c.affectation) + '">' + esc(aff) + '</div>' : '') + '</td>' +
@@ -9244,7 +9247,7 @@ var SV = (function (g) {
     // les autres colonnes se partagent le reste en pourcentage
     var cols = st.settings.showMessages === false ? ['34px', '150px', 32, 36, 8, 9, 15] : ['34px', '150px', 25, 28, 7, 27, 13];
     var colgroup = '<colgroup>' + cols.map(function (w) { return '<col style="width:' + (typeof w === 'number' ? w + '%' : w) + '">'; }).join('') + '</colgroup>';
-    return colgroup + '<thead><tr>' + th('', '#', 'c-n') + th('decision', 'Décision') + th('nomAff', 'Candidat') + th('disc', 'Discipline · affectation') +
+    return colgroup + '<thead><tr>' + th('ordre', '#', 'c-n', 'Ordre de préinscription dans SOFIA : cliquer pour trier comme dans SOFIA') + th('decision', 'Décision') + th('nomAff', 'Candidat') + th('disc', 'Discipline · affectation') +
       th('totalHeures', 'Total', 'right', 'Total des heures de préinscription (toutes les sessions de chaque groupe)') +
       th('message', 'Message') + th('grade', 'Grade · contrôles') + '</tr></thead>';
   };

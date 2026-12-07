@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: https://grist.numerique.gouv.fr https://docs.getgrist.com; worker-src blob:; child-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://grist.numerique.gouv.fr https://docs.getgrist.com; font-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vérificateur SOFIA v3.2.0-pre-alpha6.4 — EAFC Créteil</title>
+<title>Vérificateur SOFIA v3.2.0-pre-alpha6.5 — EAFC Créteil</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
 <style>
 /* Vérificateur SOFIA v3.1 — feuille de style unique (palette héritée de la v2, polices système, aucune ressource distante) */
@@ -707,7 +707,7 @@ body.sv-recalcul .seg[data-key] button{opacity:.4;cursor:progress}
   <div class="banner-wrap" role="img" aria-label="EAFC Créteil — École Académique de la Formation Continue"><div class="banner-left"></div></div>
   <div class="appbar">
     <span class="appbar-title">Vérificateur des candidatures SOFIA</span>
-    <span class="appbar-meta" title="Version 3.2.0-pre-alpha6.4 · traitement 100 % local, aucune connexion requise">v3.2.0-pre-alpha6.4 · 100 % local</span>
+    <span class="appbar-meta" title="Version 3.2.0-pre-alpha6.5 · traitement 100 % local, aucune connexion requise">v3.2.0-pre-alpha6.5 · 100 % local</span>
   </div>
 </header>
 
@@ -769,7 +769,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.4';
+  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.5';
   g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
@@ -3710,7 +3710,7 @@ var SV = (function (g) {
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.4';
+  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.5';
   g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
@@ -10253,7 +10253,7 @@ var SV = (function (g) {
           ui.confirm('Revenir au tableau de seuils intégré à l\'application ? ' + (st.seuils && st.seuils.edited ? 'Les valeurs modifiées seront oubliées.' : 'Le fichier importé sera oublié.'), { ok: 'Revenir au tableau intégré', title: 'Seuils minimum par offreur' })
             .then(function (ok) { if (ok) SV.store.resetSeuils().then(function () { ui.toast('Tableau intégré rétabli', 'ok'); }); });
           return true;
-        case 'console-copy': case 'console-clear': return ui.views.console.onAction(action);
+        case 'console-copy': case 'console-clear': case 'console-save': return ui.views.console.onAction(action); // console-save : v3.2.0-pre-alpha6.5 (C24)
         case 'text-size': SV.store.setSetting('textSize', el.dataset.value); return true;
         case 'disc-remove': { var list = (st.settings.discExclusions || []).filter(Boolean); list.splice(+el.dataset.i, 1); SV.store.setSetting('discExclusions', list); return true; }
         case 'disc-add':
@@ -11774,7 +11774,11 @@ var SV = (function (g) {
       if (d.value === 'Oui' || d.value === 'Non') localOnly.push(k);
     });
     D.localOnly = localOnly;
-    if (list.length) { log(list.length + ' décision(s) reprise(s) de Grist dans tes modules chargés', 'info'); SV.store.applyRemote(list); }
+    if (list.length) { // v3.2.0-pre-alpha6.5 (C26)
+      var nRem = list.filter(function (d) { return d.value === 'En attente' && !d.gristRowId; }).length, nRep = list.length - nRem;
+      log((nRep ? nRep + ' décision(s) reprise(s) de Grist dans tes modules chargés' : '') + (nRep && nRem ? ' ; ' : '') + (nRem ? nRem + ' décision(s) disparue(s) de Grist remise(s) en attente' : ''), 'info');
+      SV.store.applyRemote(list);
+    }
     return list.length;
   }
 
@@ -12112,7 +12116,7 @@ var SV = (function (g) {
     }
     if (D.disparues.length) { // v3.2.0-pre-alpha6.3 (C11)
       h += '<div class="banner banner-err"><span>!</span><span class="grow"><strong>' + D.disparues.length + ' décision(s) disparue(s) de Grist</strong> (ligne supprimée ou annulée dans le document, par exemple un Ctrl+Z fait hors du widget). Elles sont repassées « En attente » sur ce poste : ' +
-        D.disparues.slice(0, 6).map(function (x) { return esc(who(x.key)) + ' · ' + esc(x.key.split('|').slice(2).join('|')) + ' (était ' + esc(x.value) + ')'; }).join(' ; ') + (D.disparues.length > 6 ? ' …' : '') + '. Reprends-les si elles étaient voulues.</span><button class="btn btn-sm" data-action="gd-ack-disparues">Vu</button></div>';
+        D.disparues.slice(0, 6).map(function (x) { return esc(who(x.key)) + ' · ' + esc(x.key.split('|').slice(2).join('|')) + ' (était ' + esc(x.value) + ')'; }).join(' ; ') + (D.disparues.length > 6 ? ' … (' + D.disparues.length + ' en tout)' : '') /* v3.2.0-pre-alpha6.5 (C25) */ + '. Reprends-les si elles étaient voulues.</span><button class="btn btn-sm" data-action="gd-ack-disparues">Vu</button></div>';
     }
     if (D.hors.length) {
       h += '<div class="banner banner-warn"><span>✎</span><span class="grow"><strong>' + D.hors.length + ' ligne(s) de ' + CFG.t.etat + ' modifiée(s) hors du Vérificateur</strong> (dans la grille, sans trace dans le journal) : ' +

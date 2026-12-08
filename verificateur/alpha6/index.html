@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: https://grist.numerique.gouv.fr https://docs.getgrist.com; worker-src blob:; child-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://grist.numerique.gouv.fr https://docs.getgrist.com; font-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vérificateur SOFIA v3.2.0-pre-alpha6.6 — EAFC Créteil</title>
+<title>Vérificateur SOFIA v3.2.0-pre-alpha6.7 — EAFC Créteil</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
 <style>
 /* Vérificateur SOFIA v3.1 — feuille de style unique (palette héritée de la v2, polices système, aucune ressource distante) */
@@ -707,7 +707,7 @@ body.sv-recalcul .seg[data-key] button{opacity:.4;cursor:progress}
   <div class="banner-wrap" role="img" aria-label="EAFC Créteil — École Académique de la Formation Continue"><div class="banner-left"></div></div>
   <div class="appbar">
     <span class="appbar-title">Vérificateur des candidatures SOFIA</span>
-    <span class="appbar-meta" title="Version 3.2.0-pre-alpha6.6 · traitement 100 % local, aucune connexion requise">v3.2.0-pre-alpha6.6 · 100 % local</span>
+    <span class="appbar-meta" title="Version 3.2.0-pre-alpha6.7 · traitement 100 % local, aucune connexion requise">v3.2.0-pre-alpha6.7 · 100 % local</span>
   </div>
 </header>
 
@@ -769,7 +769,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.6';
+  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.7';
   g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
@@ -1917,7 +1917,7 @@ var SV = (function (g) {
       sess.statutLabel = statutLabel(sess.statut); sess.statutClass = statutClass(sess.statut);
       if (modulesMap[scode]) modulesMap[scode].sessions.push(sess); else orphelines.push(sess);
     }
-    if (nbGAIA === 0 && nbCI === 0) return { key: key, names: names, empty: true, warnings: ['Aucune donnée trouvée dans les fichiers source.'] };
+    if (nbGAIA === 0 && nbCI === 0) return { key: key, names: names, empty: true, gaiaAutres: gaiaRows.length, warnings: ['Aucune donnée trouvée dans les fichiers source.'] };
     if (nbGAIA === 0) warnings.push(gaiaRows.length
       ? 'Aucune candidature individuelle dans GAIA (seulement du public désigné ou des candidatures collectives, hors quota) : les sessions viennent des préinscriptions SOFIA'
       : 'Aucune ligne dans GAIA : les sessions viennent des préinscriptions SOFIA'); // v3.2.0-pre-alpha6.2
@@ -3710,7 +3710,7 @@ var SV = (function (g) {
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.6';
+  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.7';
   g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
@@ -4858,7 +4858,7 @@ var SV = (function (g) {
       sess.statutLabel = statutLabel(sess.statut); sess.statutClass = statutClass(sess.statut);
       if (modulesMap[scode]) modulesMap[scode].sessions.push(sess); else orphelines.push(sess);
     }
-    if (nbGAIA === 0 && nbCI === 0) return { key: key, names: names, empty: true, warnings: ['Aucune donnée trouvée dans les fichiers source.'] };
+    if (nbGAIA === 0 && nbCI === 0) return { key: key, names: names, empty: true, gaiaAutres: gaiaRows.length, warnings: ['Aucune donnée trouvée dans les fichiers source.'] };
     if (nbGAIA === 0) warnings.push(gaiaRows.length
       ? 'Aucune candidature individuelle dans GAIA (seulement du public désigné ou des candidatures collectives, hors quota) : les sessions viennent des préinscriptions SOFIA'
       : 'Aucune ligne dans GAIA : les sessions viennent des préinscriptions SOFIA'); // v3.2.0-pre-alpha6.2
@@ -7558,7 +7558,8 @@ var SV = (function (g) {
     delete state.ui.moduleChecks[id]; delete state.ui.exportChecks[id];
     if (state.ui.moduleId === id) state.ui.moduleId = null;
     state.decisionVersion++; negCache = { key: '', data: null };
-    SV.log('Module retiré : ' + m.fileName + ((SV.gristDecisions && SV.gristDecisions.isOn()) ? ' (décisions déjà dans Grist, conservées aussi sur ce poste)' : (m.dirtySinceExport || !m.lastExportAt ? ' — ATTENTION : décisions non exportées vers Grist' : '') + ' (décisions conservées sur ce poste)'), 'warn'); // v3.2.0-pre-alpha6.4 (C20)
+    var nHors = SV.gristDecisions && SV.gristDecisions.isOn() ? SV.gristDecisions.horsGrist(m.code) : 0; // v3.2.0-pre-alpha6.7 (C31)
+    SV.log('Module retiré : ' + m.fileName + ((SV.gristDecisions && SV.gristDecisions.isOn()) ? (nHors ? ' — ATTENTION : ' + nHors + ' décision(s) absente(s) de Grist, conservée(s) sur ce poste seulement' : ' (aucune décision en attente d\'envoi)') : (m.dirtySinceExport || !m.lastExportAt ? ' — ATTENTION : décisions non exportées vers Grist' : '') + ' (décisions conservées sur ce poste)'), 'warn'); // v3.2.0-pre-alpha6.4 (C20)
     return SV.storage.delete('modules', id).then(saved, saveFail).then(function () { emit('modules'); });
   }
   /** Identification manuelle (fichier renommé) ou correction. */
@@ -9121,7 +9122,7 @@ var SV = (function (g) {
     var unexported = !partage && (!m.lastExportAt || m.dirtySinceExport);
     ui.confirm('', { danger: true, ok: 'Retirer', title: 'Retirer le module ' + (m.code || '?'), html:
       '<p>' + esc(m.fileName) + '</p><p class="muted small">Le module quitte la liste ; vos décisions sont conservées sur ce poste, les préinscriptions restent visibles dans l\'onglet Négociation (fichier source) et les inscrits viennent du consolidé Grist.</p>' +
-      (unexported ? '<p class="t-ko"><b>Décisions non exportées</b>' + (m.lastExportAt ? ' (modifiées depuis l\'export du ' + esc(ui.fmtDate(m.lastExportAt)) + ')' : ' (jamais exporté)') + ' : exportez d\'abord ce module (onglet Export), puis importez le fichier dans Grist, sinon Grist ne les connaîtra pas.</p>' : partage ? '<p class="t-ok small">Décisions partagées : elles sont déjà dans Grist (' + esc(SV.gristDecisions.CFG.t.etat) + '), rien à exporter.</p>' : '<p class="t-ok small">Fichier Excel exporté le ' + esc(ui.fmtDate(m.lastExportAt)) + '.</p>') +
+      (unexported ? '<p class="t-ko"><b>Décisions non exportées</b>' + (m.lastExportAt ? ' (modifiées depuis l\'export du ' + esc(ui.fmtDate(m.lastExportAt)) + ')' : ' (jamais exporté)') + ' : exportez d\'abord ce module (onglet Export), puis importez le fichier dans Grist, sinon Grist ne les connaîtra pas.</p>' : partage && SV.gristDecisions.horsGrist(m.code) ? '<p class="t-ko"><b>' + SV.gristDecisions.horsGrist(m.code) + ' décision(s) de ce module ne sont pas dans Grist</b> : annule, puis clique sur « Synchroniser » (ou choisis le motif manquant) avant de retirer le module.</p>' : partage ? '<p class="t-ok small">Décisions partagées : rien en attente d\'envoi vers Grist (' + esc(SV.gristDecisions.CFG.t.etat) + '), rien à exporter.</p>' : '<p class="t-ok small">Fichier Excel exporté le ' + esc(ui.fmtDate(m.lastExportAt)) + '.</p>') +
       (partage ? '' : '<p class="t-amber small"><b>Pensez à importer ce fichier dans Grist</b> : l\'import est une action manuelle de l\'ingénieur(e), l\'outil ne le fait pas pour vous.</p>') })
       .then(function (ok) { if (ok) SV.store.removeModule(id); });
   }
@@ -9134,8 +9135,8 @@ var SV = (function (g) {
     var unexported = partage ? [] : list.filter(function (m) { return !m.lastExportAt || m.dirtySinceExport; });
     ui.modal({ title: 'Retirer ' + ui.plural(list.length, 'module'), html:
       '<p>Les modules suivants quittent la liste. Vos décisions sont conservées sur ce poste ; les préinscriptions restent visibles dans l\'onglet Négociation (fichier source) et les inscrits viennent du consolidé Grist.</p><ul style="margin:8px 0 8px 18px">' +
-      list.map(function (m) { var u = !m.lastExportAt || m.dirtySinceExport; return '<li><b>' + esc(m.code || '?') + '</b>' + (m.groupe ? ' · groupe ' + esc(m.groupe) : '') + ' <span class="muted">' + esc(m.lib || m.fileName) + '</span>' + (partage ? ' <span class="t-ok">dans Grist</span>' : u ? ' <span class="t-ko b">' + (m.lastExportAt ? 'à ré-exporter' : 'jamais exporté') + '</span>' : ' <span class="t-ok">exporté</span>') + '</li>'; }).join('') + '</ul>' +
-      (unexported.length ? '<p class="t-ko"><b>' + ui.plural(unexported.length, 'module a des décisions non exportées', 'modules ont des décisions non exportées') + '</b> : exportez-les d\'abord (onglet Export), puis importez les fichiers dans Grist, sinon Grist ne les connaîtra pas.</p>' : partage ? '<p class="t-ok small">Décisions partagées : elles sont déjà dans Grist, rien à exporter.</p>' : '<p class="t-ok small">Un fichier Excel a été exporté pour chacun de ces modules.</p>') +
+      list.map(function (m) { var u = !m.lastExportAt || m.dirtySinceExport; return '<li><b>' + esc(m.code || '?') + '</b>' + (m.groupe ? ' · groupe ' + esc(m.groupe) : '') + ' <span class="muted">' + esc(m.lib || m.fileName) + '</span>' + (partage ? (SV.gristDecisions.horsGrist(m.code) ? ' <span class="t-ko b">' + SV.gristDecisions.horsGrist(m.code) + ' décision(s) absente(s) de Grist</span>' : ' <span class="t-ok">rien en attente d\'envoi</span>') : u ? ' <span class="t-ko b">' + (m.lastExportAt ? 'à ré-exporter' : 'jamais exporté') + '</span>' : ' <span class="t-ok">exporté</span>') + '</li>'; }).join('') + '</ul>' +
+      (unexported.length ? '<p class="t-ko"><b>' + ui.plural(unexported.length, 'module a des décisions non exportées', 'modules ont des décisions non exportées') + '</b> : exportez-les d\'abord (onglet Export), puis importez les fichiers dans Grist, sinon Grist ne les connaîtra pas.</p>' : partage && list.some(function (m) { return SV.gristDecisions.horsGrist(m.code); }) ? '<p class="t-ko"><b>Des décisions ne sont pas dans Grist</b> : annule, puis clique sur « Synchroniser » (ou choisis les motifs manquants) avant de retirer ces modules.</p>' : partage ? '<p class="t-ok small">Décisions partagées : rien en attente d\'envoi, rien à exporter.</p>' : '<p class="t-ok small">Un fichier Excel a été exporté pour chacun de ces modules.</p>') +
       (partage ? '' : '<p class="t-amber small"><b>Pensez à importer ces fichiers dans Grist</b> : l\'import est une action manuelle de l\'ingénieur(e), l\'outil ne le fait pas pour vous.</p>') +
       '<p class="muted small">Un point de restauration est pris juste avant (Réglages › Mes données).</p>',
       buttons: [{ label: 'Annuler', value: false, cls: 'btn-neutral' }, { label: 'Retirer ' + ui.plural(list.length, 'module'), value: true, cls: 'btn-danger' }] })
@@ -9696,7 +9697,7 @@ var SV = (function (g) {
       if (cand.affectation) l3.push(esc(nice(cand.affectation, true)));
       if (!cand.noSource) l3.push('<span class="' + (cand.foundCI ? 't-ok' : 't-ko') + '">' + (cand.foundCI ? '✓' : '✗') + ' CI</span>', '<span class="' + (cand.foundGAIA ? 't-ok' : 't-ko') + '">' + (cand.foundGAIA ? '✓' : '✗') + ' GAIA</span>');
       if (cand.mail) l3.push('<span title="Courriel">' + esc(cand.mail) + '</span>');
-      if (cand.homonymeSuspect) { var autres = ui.homoMails(cand).filter(function (x) { return x !== String(cand.mail || '').trim().toLowerCase(); }); if (autres.length) l3.push('<span class="t-amber" title="Homonyme, ancien courriel ou faute de saisie : à vérifier">même nom : ' + esc(autres.join(', ')) + '</span>'); } // v3.2.0-pre-alpha6.3 (C9)
+      if (cand.homonymeSuspect) { var autres = ui.homoMails(cand).filter(function (x) { return x !== String(cand.mail || '').trim().toLowerCase(); }); if (autres.length) l3.push('<span class="t-amber" title="Homonyme, ancien courriel ou faute de saisie : à vérifier">même nom : ' + esc((SV.identite && SV.identite.mailLabels ? SV.identite.mailLabels(cand.personKey, autres) : autres).join(', ')) + '</span>'); } // v3.2.0-pre-alpha6.3 (C9), discipline : v3.2.0-pre-alpha6.7 (C32)
     } else if (data && !data.empty) { if (data.disc) l2.push(esc(nice(data.disc))); }
     if (data && data.discExcluded) l2.push('<span class="badge badge-cp50" title="Discipline hors limite d\'heures">hors seuil</span>');
     if (data && data.gaiaOnly) l2.push('<span class="badge badge-gaia">GAIA seul</span>');
@@ -9711,7 +9712,7 @@ var SV = (function (g) {
       el().innerHTML = h + '</div>'; return;
     }
     if (data.empty) {
-      h += '<div class="dr-sec"><div class="banner banner-err">Aucune donnée trouvée pour cette personne dans le fichier source.</div></div>' + decisionsSection(mine, pr, key, null);
+      h += '<div class="dr-sec">' + (data.gaiaAutres ? '<div class="banner banner-info">Aucune candidature individuelle pour cette personne : GAIA ne contient que du public désigné ou des candidatures collectives (' + data.gaiaAutres + ' ligne' + (data.gaiaAutres > 1 ? 's' : '') + '), hors quota.</div>' : '<div class="banner banner-err">Aucune donnée trouvée pour cette personne dans le fichier source.</div>') + '</div>' + decisionsSection(mine, pr, key, null);
       el().innerHTML = h + '</div>'; return;
     }
     // ---- Heures de formation (jauge reliée au simulateur) ----
@@ -11713,6 +11714,7 @@ var SV = (function (g) {
         index(rows);
         D.readMs = Date.now() - t0; D.lastRead = Date.now(); D.readError = ''; D.offline = false;
         applyRemote();
+        if (D.queue.some(function (it) { return it.state === 'offline'; })) relancer(); // v3.2.0-pre-alpha6.7 (C29)
       }).catch(function (e) { D.readError = msg(e); if (isNetwork(e)) D.offline = true; log('lecture impossible (' + D.readError + ')', 'warn'); })
         .then(function () { checkHors(); render(); });
     });
@@ -11878,14 +11880,17 @@ var SV = (function (g) {
 
   var flushChain = Promise.resolve();
   /** Envoi de la file d'attente. manual : bouton « Synchroniser » (bilan affiché). */
-  function flush(manual) {
-    flushChain = flushChain.then(function () { return flushNow(manual); }).catch(function (e) { log('envoi interrompu (' + msg(e) + ')', 'err'); });
+  function flush(manual, relance) {
+    flushChain = flushChain.then(function () { return flushNow(manual, relance); }).catch(function (e) { log('envoi interrompu (' + msg(e) + ')', 'err'); });
     return flushChain;
   }
-  function flushNow(manual) {
+  /** v3.2.0-pre-alpha6.7 (C29) : renvoi immédiat des décisions restées hors ligne (ouverture de la page, retour du réseau, Grist
+   *  qui répond de nouveau). Avant, elles attendaient le minuteur de 30 s, remis à zéro par chaque rechargement. */
+  function relancer() { return D.on && D.queue.some(function (it) { return it.state === 'pending' || it.state === 'offline'; }) ? flush(false, true) : Promise.resolve(); }
+  function flushNow(manual, relance) {
     if (!D.on) return Promise.resolve();
     var S = st(), bilan = { envoyees: 0, conflits: 0, erreurs: 0, motifs: 0, inchangees: 0, at: Date.now() };
-    var todo = D.queue.filter(function (it) { return it.state === 'pending' || it.state === 'motif' || (manual && (it.state === 'error' || it.state === 'offline')); });
+    var todo = D.queue.filter(function (it) { return it.state === 'pending' || it.state === 'motif' || (it.state === 'offline' && (manual || relance)) || (manual && it.state === 'error'); });
     if (!todo.length) { if (manual) { D.bilan = bilan; toastBilan(bilan); } return Promise.resolve(); }
     var ready = [];
     todo.forEach(function (it) {
@@ -12051,7 +12056,8 @@ var SV = (function (g) {
       log('activées sur ' + CFG.t.etat + ' (schéma lu par ' + D.schemaVia + (D.sourceTable ? ', source du widget : ' + D.sourceTable : '') + ')', 'ok');
       return loadQueue().then(readMotifs).then(readCorrections).then(readEtat).then(function () {
         D.localOnlyShown = D.localOnly.length > 0;
-        if (D.queue.length) flush(false);
+        if (D.queue.length) flush(false, true); // v3.2.0-pre-alpha6.7 (C29)
+        window.addEventListener('online', function () { log('connexion rétablie sur ce poste' + (D.queue.length ? ', envoi des décisions en attente' : ''), 'info'); relancer(); scheduleRead(1500); }); // v3.2.0-pre-alpha6.7 (C29)
         readJournal();
         D.timers.poll = setInterval(function () { readEtat(); }, D.sourceTable === CFG.t.etat ? CFG.safetyPollMs : CFG.pollMs);
         D.timers.retry = setInterval(function () { if (D.queue.some(function (it) { return it.state === 'pending' || it.state === 'offline'; })) { D.queue.forEach(function (it) { if (it.state === 'offline') it.state = 'pending'; }); flush(false); } }, CFG.retryMs);
@@ -12074,6 +12080,12 @@ var SV = (function (g) {
     D.queue.forEach(function (it) { c[it.state] = (c[it.state] || 0) + 1; });
     return c;
   }
+  /** v3.2.0-pre-alpha6.7 (C31) : décisions de ce poste sur un module que Grist n'a pas (en file d'envoi, ou jamais envoyées). */
+  function horsGrist(code) {
+    var S = st(), n = D.queue.filter(function (it) { return it.key.split('|').slice(2).join('|') === code; }).length;
+    Object.keys(S.decisions).forEach(function (k) { var d = S.decisions[k]; if (d && d.modCode === code && (d.value === 'Oui' || d.value === 'Non') && !D.byKey[k] && !qGet(k)) n++; });
+    return n;
+  }
   function who(key) { var p = key.split('|'), ctx = context(key, st().decisions[key]); return ctx ? (ctx.nom + ' ' + ctx.prenom) : String(p[0] || '').toUpperCase() + ' ' + SV.capInit(p[1]); } // v3.2.0-pre-alpha6.4 (C20)
   function lineHtml() {
     if (!D.started) return '';
@@ -12090,7 +12102,9 @@ var SV = (function (g) {
     if (D.schemaError) h += '<div class="banner banner-err"><span>✗</span><span class="grow"><strong>Décisions partagées désactivées</strong> : ' + esc(D.schemaError) + '. Les décisions restent sur ce poste et s\'exportent en Excel comme en alpha5.</span></div>';
     if (!D.on) return h;
     var c = counts();
-    if (D.offline && D.queue.length) h += '<div class="banner banner-warn"><span>⚠</span><span class="grow"><strong>Grist ne répond pas</strong> : ' + D.queue.length + ' décision(s) attendent sur ce poste et partiront dès que Grist répondra (nouvel essai toutes les 30 s). L\'export Excel de secours reste disponible.</span><button class="btn btn-sm" data-action="gd-sync">Synchroniser</button></div>';
+    // v3.2.0-pre-alpha6.7 (C30) : hors ligne, ou envoi en cours depuis plus de 5 s (page rechargée avant l'envoi)
+    var nAtt = D.queue.filter(function (it) { return it.state === 'offline' || (it.state === 'pending' && (D.offline || Date.now() - (it.updated || it.at || 0) > 5000)); }).length;
+    if (nAtt) h += '<div class="banner banner-warn"><span>⚠</span><span class="grow"><strong>' + (D.offline ? 'Grist ne répond pas' : 'Décisions pas encore dans Grist') + '</strong> : ' + nAtt + ' décision(s) attendent sur ce poste et partiront dès que Grist répondra (nouvel essai toutes les 30 s, inutile de recharger la page). L\'export Excel de secours reste disponible.</span><button class="btn btn-sm" data-action="gd-sync">Synchroniser</button></div>';
     var conf = D.queue.filter(function (it) { return it.state === 'conflict'; });
     if (conf.length) {
       h += '<div class="banner banner-err gd-conflicts"><span>⇄</span><span class="grow"><strong>' + conf.length + ' conflit(s)</strong> : un collègue a écrit dans Grist pendant que tu décidais. Rien n\'a été écrasé.<br>' +
@@ -12150,7 +12164,7 @@ var SV = (function (g) {
 
   SV.gristDecisions = {
     CFG: CFG, state: D, start: start, notify: notify, isOn: function () { return D.on; }, localChanged: localChanged, seedLive: seedLive, flush: flush, readEtat: readEtat, readJournal: readJournal,
-    bannersHtml: bannersHtml, lineHtml: lineHtml, motifSendable: function (code) { return !!motifRef(code); }, pendingFor: function (key) { return qGet(key); }
+    bannersHtml: bannersHtml, lineHtml: lineHtml, motifSendable: function (code) { return !!motifRef(code); }, pendingFor: function (key) { return qGet(key); }, horsGrist: horsGrist
   };
 })(SV);
 /* ===== 38-ui-garde-fous.js ===== */

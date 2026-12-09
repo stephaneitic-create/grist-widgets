@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: https://grist.numerique.gouv.fr https://docs.getgrist.com; worker-src blob:; child-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://grist.numerique.gouv.fr https://docs.getgrist.com; font-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vérificateur SOFIA v3.2.0-pre-alpha6.7 — EAFC Créteil</title>
+<title>Vérificateur SOFIA v3.2.0-pre-alpha6.8 — EAFC Créteil</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
 <style>
 /* Vérificateur SOFIA v3.1 — feuille de style unique (palette héritée de la v2, polices système, aucune ressource distante) */
@@ -707,7 +707,7 @@ body.sv-recalcul .seg[data-key] button{opacity:.4;cursor:progress}
   <div class="banner-wrap" role="img" aria-label="EAFC Créteil — École Académique de la Formation Continue"><div class="banner-left"></div></div>
   <div class="appbar">
     <span class="appbar-title">Vérificateur des candidatures SOFIA</span>
-    <span class="appbar-meta" title="Version 3.2.0-pre-alpha6.7 · traitement 100 % local, aucune connexion requise">v3.2.0-pre-alpha6.7 · 100 % local</span>
+    <span class="appbar-meta" title="Version 3.2.0-pre-alpha6.8 · traitement 100 % local, aucune connexion requise">v3.2.0-pre-alpha6.8 · 100 % local</span>
   </div>
 </header>
 
@@ -769,7 +769,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.7';
+  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.8';
   g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
@@ -2323,6 +2323,8 @@ var SV = (function (g) {
  * v3.1.1). Fonction pure, sans DOM.
  *  - retenir les candidats dont le total d'heures de préinscription est ≤ seuil (24 h) ;
  *  - ne jamais retenir les « Prépa concours / certif » ni les FSTP ;
+ *  - v3.2.0-pre-alpha6.8 (C34) : ne jamais retenir d'office un(e) enseignant(e) du privé (PR). Il ou elle reste en attente,
+ *    même avec « Passent à Non », et s'examine à la main après le public, une fois reçu l'accord de son organisme ;
  *  - plafonner au nombre de places du GROUPE (tableau des capacités : module + groupe ; chaque fichier de préinscription
  *    chargé est un groupe), les décisions « Oui » déjà prises comptant dans le plafond ; sans plafond connu, tous les
  *    éligibles sont retenus ;
@@ -2358,13 +2360,14 @@ var SV = (function (g) {
       var dv = function (c) { var d = dec[SV.decisionKey(c.personKey, code)]; return d ? d.value : 'En attente'; };
       var fixed = function (c) { return !!thisRun[SV.decisionKey(c.personKey, code)]; }; // décidé par un autre groupe dans cette passe
       var r = { id: m.id, code: code, groupe: m.groupe || '', lib: m.lib || '', candidates: cands.length, capacity: hasCap ? cap : null, isCP50: isCP50,
-        alreadyOui: 0, alreadyNon: 0, dejaC1: 0, eligible: 0, selected: 0, overHours: 0, prepa: 0, fstp: 0, notFound: 0, overCapacity: 0, setNon: 0, reset: 0 };
+        alreadyOui: 0, alreadyNon: 0, dejaC1: 0, prive: 0, eligible: 0, selected: 0, overHours: 0, prepa: 0, fstp: 0, notFound: 0, overCapacity: 0, setNon: 0, reset: 0 };
       var eligible = [];
       cands.forEach(function (x) {
         var c = x.c, v = dv(c);
         if ((opts.keepExisting || fixed(c)) && v === 'Oui') { r.alreadyOui++; return; }
         if ((opts.keepExisting || fixed(c)) && v === 'Non') { r.alreadyNon++; return; }
         if (c.acquisCeModule) { r.dejaC1++; return; } // v3.2.0-pre-alpha6.3 : retenu(e) en campagne 1 sur ce module, jamais accepté(e) d'office
+        if (c.secteur === 'PR') { if (v === 'Oui') r.alreadyOui++; else r.prive++; return; } // v3.2.0-pre-alpha6.8 (C34) : privé, après le public et avec l'accord de son organisme
         var ok = true;
         if (c.isPrepaConcours && !isCP50) { r.prepa++; ok = false; } // v3.2.0-alpha5 : un atelier CP50 accepte les Prépa concours (règle du 25/11/2026)
         if (c.isFSTP) { r.fstp++; ok = false; }
@@ -3710,7 +3713,7 @@ var SV = (function (g) {
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.7';
+  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.8';
   g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
@@ -5264,6 +5267,8 @@ var SV = (function (g) {
  * v3.1.1). Fonction pure, sans DOM.
  *  - retenir les candidats dont le total d'heures de préinscription est ≤ seuil (24 h) ;
  *  - ne jamais retenir les « Prépa concours / certif » ni les FSTP ;
+ *  - v3.2.0-pre-alpha6.8 (C34) : ne jamais retenir d'office un(e) enseignant(e) du privé (PR). Il ou elle reste en attente,
+ *    même avec « Passent à Non », et s'examine à la main après le public, une fois reçu l'accord de son organisme ;
  *  - plafonner au nombre de places du GROUPE (tableau des capacités : module + groupe ; chaque fichier de préinscription
  *    chargé est un groupe), les décisions « Oui » déjà prises comptant dans le plafond ; sans plafond connu, tous les
  *    éligibles sont retenus ;
@@ -5299,13 +5304,14 @@ var SV = (function (g) {
       var dv = function (c) { var d = dec[SV.decisionKey(c.personKey, code)]; return d ? d.value : 'En attente'; };
       var fixed = function (c) { return !!thisRun[SV.decisionKey(c.personKey, code)]; }; // décidé par un autre groupe dans cette passe
       var r = { id: m.id, code: code, groupe: m.groupe || '', lib: m.lib || '', candidates: cands.length, capacity: hasCap ? cap : null, isCP50: isCP50,
-        alreadyOui: 0, alreadyNon: 0, dejaC1: 0, eligible: 0, selected: 0, overHours: 0, prepa: 0, fstp: 0, notFound: 0, overCapacity: 0, setNon: 0, reset: 0 };
+        alreadyOui: 0, alreadyNon: 0, dejaC1: 0, prive: 0, eligible: 0, selected: 0, overHours: 0, prepa: 0, fstp: 0, notFound: 0, overCapacity: 0, setNon: 0, reset: 0 };
       var eligible = [];
       cands.forEach(function (x) {
         var c = x.c, v = dv(c);
         if ((opts.keepExisting || fixed(c)) && v === 'Oui') { r.alreadyOui++; return; }
         if ((opts.keepExisting || fixed(c)) && v === 'Non') { r.alreadyNon++; return; }
         if (c.acquisCeModule) { r.dejaC1++; return; } // v3.2.0-pre-alpha6.3 : retenu(e) en campagne 1 sur ce module, jamais accepté(e) d'office
+        if (c.secteur === 'PR') { if (v === 'Oui') r.alreadyOui++; else r.prive++; return; } // v3.2.0-pre-alpha6.8 (C34) : privé, après le public et avec l'accord de son organisme
         var ok = true;
         if (c.isPrepaConcours && !isCP50) { r.prepa++; ok = false; } // v3.2.0-alpha5 : un atelier CP50 accepte les Prépa concours (règle du 25/11/2026)
         if (c.isFSTP) { r.fstp++; ok = false; }
@@ -8332,7 +8338,7 @@ var SV = (function (g) {
     if (c.isNeo) b += '<span class="badge badge-neo" title="Néotitulaire T1-T2">Néo-T1-T2</span>';
     if (c.isPrepaConcours) b += '<span class="badge badge-prepa" title="Préparation concours / certification">Prépa</span>';
     if (c.secteur === 'PU') b += '<span class="badge badge-pu" title="Secteur public">PU</span>';
-    if (c.secteur === 'PR') b += '<span class="badge badge-pr" title="Secteur privé">PR</span>';
+    if (c.secteur === 'PR') b += '<span class="badge badge-pr" title="Secteur privé : à examiner après les candidatures du public, accord de son organisme de formation requis">PR</span>';
     if (c.gaiaOnly) b += '<span class="badge badge-gaia" title="Absent de Candidatures individuelles, données GAIA (2e passe)">GAIA seul</span>';
     if (c.notInAny) b += '<span class="badge badge-nf" title="Introuvable dans tous les onglets sources">Introuvable</span>';
     if (c.mailManquant && c.mailManquant.length) b += '<span class="badge badge-homo" title="' + esc('Ligne sans courriel ; même nom avec ' + (c.mailManquant.length > 1 ? 'les courriels ' : 'le courriel ') + (SV.identite && SV.identite.mailLabels ? SV.identite.mailLabels(c.personKey, c.mailManquant) : c.mailManquant).join(', ') + (c.disc ? ' ; discipline de la préinscription : ' + c.disc : '') + '. Correction à proposer dans Corrections_identites (bandeau « Copier les corrections proposées »)') + '">Courriel manquant</span>';
@@ -9001,7 +9007,7 @@ var SV = (function (g) {
     var h = '<div class="card"><div class="mods-h"><div class="l"><h2>Modules</h2>' + chip('all', 'Tous', counts.all) + (dec ? chip('mine', 'Mes modules', counts.mine) : '') + chip('a-traiter', 'À traiter', counts['a-traiter']) +
       chip('en-cours', 'En cours', counts['en-cours']) + chip('termine', 'Terminés', counts.termine) + (counts.unknown ? chip('unknown', 'Code inconnu', counts.unknown) : '') + '</div>' +
       '<div class="r">' + (nChecked ? '<span class="muted small">' + nChecked + ' coché' + (nChecked > 1 ? 's' : '') + '</span><button type="button" class="btn btn-danger" data-action="remove-checked" title="Retirer les modules cochés (un point de restauration est pris avant)">Retirer (' + nChecked + ')</button>' : '') +
-      '<button type="button" class="btn" data-action="auto-select" title="Règles : ≤ ' + (S().settings.threshold || 24) + ' h, hors Prépa / FSTP, hors déjà retenus en C1, plafond du module — sur ' + (nChecked ? 'les modules cochés' : 'tous les modules') + '">⚡ Sélection automatique' + (nChecked ? ' (' + nChecked + ')' : '') + '</button>' +
+      '<button type="button" class="btn" data-action="auto-select" title="Règles : ≤ ' + (S().settings.threshold || 24) + ' h, hors Prépa / FSTP, hors déjà retenus en C1, hors privé (PR), plafond du module — sur ' + (nChecked ? 'les modules cochés' : 'tous les modules') + '">⚡ Sélection automatique' + (nChecked ? ' (' + nChecked + ')' : '') + '</button>' +
       '<button type="button" class="btn' + (next ? '' : ' btn-primary') + '" data-action="export-go" title="' + (nChecked ? 'Exporter les ' + nChecked + ' modules cochés' : 'Choisir les modules à exporter') + '">Exporter' + (nChecked ? ' (' + nChecked + ')' : '') + '</button>' +
       (next ? '<button type="button" class="btn btn-primary" data-action="open-module" data-module="' + esc(next.id) + '" title="' + esc(next.lib || next.fileName) + '">Reprendre : ' + esc(next.code || next.fileName) + ' →</button>' : '') + '</div></div>' +
       '<div class="table-scroll"><table class="tbl mods-table" id="mod-table"><colgroup>' + [2.5, 6.5, 27, 13, 5.5, 4.5, 7, 19, 7, 8].map(function (w) { return '<col style="width:' + w + '%">'; }).join('') + '</colgroup><thead><tr>' +
@@ -9335,7 +9341,7 @@ var SV = (function (g) {
       '<div class="mod-nav"><button type="button" class="btn btn-sm btn-icon" data-action="prev-module"' + (nb.prev ? '' : ' disabled') + ' title="Module précédent (Ctrl+←)" aria-label="Module précédent">‹</button><span class="tnum">' + nb.pos + ' / ' + nb.n + '</span><button type="button" class="btn btn-sm btn-icon" data-action="next-module"' + (nb.next ? '' : ' disabled') + ' title="Module suivant (Ctrl+→)" aria-label="Module suivant">›</button></div>' +
       '<div class="mod-title-wrap"><div class="mod-title"><span class="code">' + esc(m.code || '?') + '</span><span class="lib" title="' + esc(m.lib || m.fileName) + '">' + esc(m.lib || m.fileName) + '</span>' + (m.isCP50 ? '<span class="badge badge-cp50" title="Atelier pédagogique : hors quota d\'heures">CP50 · hors quota</span>' : '') + '</div>' +
       '<div class="mod-sub">Groupe ' + esc(m.groupe || '—') + ' · ' + ui.sessionsLabel(m.group, m.session) + (m.dureeModule !== null && m.dureeModule !== undefined ? ' · <span title="Durée de la formation' + (m.group && m.group.multi ? ' : ' + ui.groupHoursDetail(m.group) + ', toutes les sessions du groupe comptent dans les heures du candidat' : '') + '">' + ui.fmtH(m.dureeModule) + ' h' + (m.group && m.group.multi ? ' <span class="muted">(' + ui.groupHoursDetail(m.group) + ')</span>' : '') + '</span>' : '') + (m.offreur ? ' · ' + esc(m.offreur) : '') + (m.ingenieur ? ' · ' + esc(m.ingenieur) : '') + '</div></div></div>' +
-      '<div class="btn-group"><button type="button" class="btn" data-action="auto-select" data-module="' + esc(m.id) + '" title="Règles : ≤ ' + limite() + ' h, hors Prépa / FSTP, hors déjà retenus en C1, places du groupe">⚡ Sélection auto</button>' +
+      '<div class="btn-group"><button type="button" class="btn" data-action="auto-select" data-module="' + esc(m.id) + '" title="Règles : ≤ ' + limite() + ' h, hors Prépa / FSTP, hors déjà retenus en C1, hors privé (PR), places du groupe">⚡ Sélection auto</button>' +
       '<button type="button" class="btn" data-action="export-module" title="Export Excel de ce module (format v2)">Exporter ce module</button>' +
       (!m.code ? '<button type="button" class="btn" data-action="identify-current">Identifier le module</button>' : '') + '</div></div>' +
       '<div class="mod-row2"><div class="tiles">' + tiles + '</div><div class="places">' + places + '</div></div>' + banners + '</div>';
@@ -10384,6 +10390,7 @@ var SV = (function (g) {
     res.report.forEach(function (r) {
       var out = [];
       if (r.dejaC1) out.push(r.dejaC1 + ' déjà retenu' + (r.dejaC1 > 1 ? 's' : '') + ' en C1'); // v3.2.0-pre-alpha6.3
+      if (r.prive) out.push(r.prive + ' PR, après le public'); // v3.2.0-pre-alpha6.8 (C34)
       if (r.overHours) out.push(r.overHours + ' > ' + res.threshold + ' h');
       if (r.prepa) out.push(r.prepa + ' Prépa');
       if (r.fstp) out.push(r.fstp + ' FSTP');
@@ -10420,7 +10427,7 @@ var SV = (function (g) {
     if (!st.modules.some(function (m) { return m.code; })) { ui.toast('Aucun module chargé', 'warn'); return; }
     var opts = Object.assign({}, lastOpts);
     return SV.store.autoSelect(moduleIds, opts, true).then(function (res) {
-      var html = '<div class="auto-grid"><div><div class="section-title">Règles appliquées</div><div class="auto-rules">Total de préinscriptions ≤ ' + res.threshold + ' h, les plus faibles d\'abord<br>Jamais de FSTP ; pas de Prépa concours / certif, sauf sur un atelier CP50<br>Places du groupe (tableau des capacités : module + groupe), les Oui déjà pris comptant dans le plafond<br>Jamais une personne déjà retenue en campagne 1 sur le module (gel actif)</div></div>' +
+      var html = '<div class="auto-grid"><div><div class="section-title">Règles appliquées</div><div class="auto-rules">Total de préinscriptions ≤ ' + res.threshold + ' h, les plus faibles d\'abord<br>Jamais de FSTP ; pas de Prépa concours / certif, sauf sur un atelier CP50<br>Places du groupe (tableau des capacités : module + groupe), les Oui déjà pris comptant dans le plafond<br>Jamais une personne déjà retenue en campagne 1 sur le module (gel actif)<br>Jamais un enseignant du privé (PR) : à examiner à la main après le public, accord de son organisme de formation requis</div></div>' +
         '<div class="auto-opts"><div class="auto-opt"><span>Garder les décisions déjà prises</span><button type="button" class="switch" role="switch" data-opt="keepExisting" aria-checked="' + (opts.keepExisting ? 'true' : 'false') + '"></button></div>' +
         '<div class="auto-opt"><span>Candidats non retenus</span><div class="segmented sm"><button type="button" data-opt="othersToNon" data-value="0" class="' + (opts.othersToNon ? '' : 'active') + '">Restent en attente</button><button type="button" data-opt="othersToNon" data-value="1" class="' + (opts.othersToNon ? 'active' : '') + '">Passent à Non</button></div></div>' +
         '<details class="auto-more"><summary>Autres options</summary><label class="check"><input type="checkbox" data-opt="excludeNotFound"' + (opts.excludeNotFound ? ' checked' : '') + '><span>Ne pas retenir les candidats introuvables dans le fichier source</span></label>' +
@@ -12186,6 +12193,7 @@ var SV = (function (g) {
   /** Raisons de confirmer un Oui (null : rien à signaler). */
   function overQuota(m, c) {
     var dup = c && c.acquisCeModule ? ['Déjà retenu(e) en campagne 1 sur ce module : ses heures sont dans le gel, un Oui lui ferait suivre deux fois la même formation'] : []; // v3.2.0-pre-alpha6.3 (C8)
+    if (c && c.secteur === 'PR') dup = dup.concat(["Enseignant(e) du privé (PR) : à retenir seulement après les candidatures du public, et une fois reçu l'accord de son organisme de formation (FORMIRIS le plus souvent)"]); // v3.2.0-pre-alpha6.8 (C35)
     if (!m || !c || c.noSource || c.discExcluded || m.isCP50 || (SV.gelExempt && SV.gelExempt(m.code))) return dup.length ? dup : null;
     var lim = SV.store.state.settings.threshold; lim = typeof lim === 'number' && lim > 0 ? lim : 24;
     var r = [];
@@ -12215,8 +12223,8 @@ var SV = (function (g) {
     if (!ask) return go();
     return SV.ui.confirm('', { title: 'Oui à confirmer', ok: 'Confirmer le Oui', cancel: 'Annuler',
       html: '<p><strong>' + SV.esc(name(c)) + '</strong> sur le module ' + SV.esc(m.code) + ' :</p><ul style="margin:8px 0 8px 18px">' + ask.map(function (x) { return '<li>' + SV.esc(x) + '</li>'; }).join('') + '</ul>' +
-        '<p class="muted">Rien n\'est bloqué : confirme si ce Oui est voulu (négociation, priorité, accord du garant).</p>' })
-      .then(function (ok) { if (!ok) { SV.log('Oui non confirmé : ' + name(c) + ' (' + m.code + ')', 'info'); return 0; } SV.log('Oui confirmé au-delà de la limite : ' + name(c) + ' (' + m.code + ') · ' + ask.join(' ; '), 'warn'); return go(); });
+        '<p class="muted">Rien n\'est bloqué : confirme si ce Oui est voulu (négociation, priorité, accord du garant, accord de l\'organisme pour le privé).</p>' })
+      .then(function (ok) { if (!ok) { SV.log('Oui non confirmé : ' + name(c) + ' (' + m.code + ')', 'info'); return 0; } SV.log('Oui confirmé malgré l\'alerte : ' + name(c) + ' (' + m.code + ') · ' + ask.join(' ; '), 'warn'); return go(); });
   };
 
   SV.store.setDecisionsBulk = function (moduleId, personKeys, value) {
@@ -12231,10 +12239,10 @@ var SV = (function (g) {
       if (r) hits.push({ c: c, r: r });
     });
     if (!hits.length) return bulk.apply(SV.store, args);
-    return SV.ui.confirm('', { title: 'Oui à tous : ' + hits.length + ' personne(s) au-delà de la limite', ok: 'Confirmer les ' + personKeys.length + ' Oui', cancel: 'Annuler',
-      html: '<p>' + hits.length + ' des ' + personKeys.length + ' personnes dépassent la limite d\'heures :</p><ul style="margin:8px 0 8px 18px">' +
+    return SV.ui.confirm('', { title: 'Oui à tous : ' + hits.length + ' personne(s) à vérifier', ok: 'Confirmer les ' + personKeys.length + ' Oui', cancel: 'Annuler',
+      html: '<p>' + hits.length + ' des ' + personKeys.length + ' personnes demandent une vérification :</p><ul style="margin:8px 0 8px 18px">' +
         hits.slice(0, 8).map(function (h) { return '<li><strong>' + SV.esc(name(h.c)) + '</strong> : ' + SV.esc(h.r.join(' ; ')) + '</li>'; }).join('') + (hits.length > 8 ? '<li>… et ' + (hits.length - 8) + ' autre(s)</li>' : '') + '</ul>' +
-        '<p class="muted">Rien n\'est bloqué. Pour les écarter, filtre la liste (≤ 24 h) avant « Oui à tous ».</p>' })
+        '<p class="muted">Rien n\'est bloqué. Pour les écarter, filtre la liste (≤ 24 h) avant « Oui à tous ». Les PR se traitent un par un, après le public.</p>' })
       .then(function (ok) { return ok ? bulk.apply(SV.store, args) : 0; });
   };
   /** v3.2.0-pre-alpha6.3 (C13) : pendant une extraction du fichier source (« Chargement », quelques secondes après l'ouverture),

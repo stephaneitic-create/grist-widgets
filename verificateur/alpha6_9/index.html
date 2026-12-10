@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: https://grist.numerique.gouv.fr https://docs.getgrist.com; worker-src blob:; child-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://grist.numerique.gouv.fr https://docs.getgrist.com; font-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vérificateur SOFIA v3.2.0-pre-alpha6.9 — EAFC Créteil</title>
+<title>Vérificateur SOFIA v3.2.0-pre-alpha6.9.1 — EAFC Créteil</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
 <style>
 /* Vérificateur SOFIA v3.1 — feuille de style unique (palette héritée de la v2, polices système, aucune ressource distante) */
@@ -707,7 +707,7 @@ body.sv-recalcul .seg[data-key] button{opacity:.4;cursor:progress}
   <div class="banner-wrap" role="img" aria-label="EAFC Créteil — École Académique de la Formation Continue"><div class="banner-left"></div></div>
   <div class="appbar">
     <span class="appbar-title">Vérificateur des candidatures SOFIA</span>
-    <span class="appbar-meta" title="Version 3.2.0-pre-alpha6.9 · traitement 100 % local, aucune connexion requise">v3.2.0-pre-alpha6.9 · 100 % local</span>
+    <span class="appbar-meta" title="Version 3.2.0-pre-alpha6.9.1 · traitement 100 % local, aucune connexion requise">v3.2.0-pre-alpha6.9.1 · 100 % local</span>
   </div>
 </header>
 
@@ -769,7 +769,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.9';
+  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.9.1';
   g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
@@ -3735,7 +3735,7 @@ var SV = (function (g) {
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.9';
+  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.9.1';
   g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
@@ -9384,7 +9384,7 @@ var SV = (function (g) {
     if (m.isCP50) banners += '<div class="banner banner-warn cp50-guard"><strong>Atelier CP50</strong> : les ateliers se traitent au fil de l\'eau, hors quota et hors campagne. Si tu le traites quand même ici, la sélection automatique te demandera confirmation ; elle écarte les FSTP mais accepte les Prépa concours.</div>';
     if (m.code && st.source && !m.inCI) banners += '<div class="banner banner-warn">Aucune candidature individuelle avec le code ' + esc(m.code) + ' dans le fichier source : vérifiez le code du module ou la fraîcheur du fichier source. L\'export de ce module sera vide.</div>';
     var ean = st.source ? SV.etatAnnulation(st.source.idx, m) : null; // v3.2.0-pre-alpha6.9 (C37)
-    if (ean && ean.etat === 'ferme') banners += '<div class="banner banner-err sofia-ferme"><span>⛔</span><span class="grow"><strong>Module fermé dans SOFIA</strong> : ' + (ean.annulees > 1 ? 'les ' + ean.annulees + ' sessions de ce ' + ean.portee + ' sont' : 'la session de ce ' + ean.portee + ' est') + ' au statut « 0 - Annulée » (fichier source). Un Non prendra d\'office le motif « Formation fermée ou annulée » ; la sélection automatique ne propose aucun Oui ; un Oui manuel demandera confirmation.</span></div>';
+    if (ean && ean.etat === 'ferme') banners += '<div class="banner banner-err sofia-ferme"><span>⛔</span><span class="grow"><strong>Module fermé dans SOFIA</strong> : ' + (ean.annulees > 1 ? 'les ' + ean.annulees + ' sessions de ce ' + ean.portee + ' sont' : 'la session de ce ' + ean.portee + ' est') + ' au statut « 0 - Annulée » (fichier source). Un Non prendra d\'office le motif « Formation fermée ou annulée » ; aucun Oui n\'est possible sur ce module (sélection automatique, clic ou « Oui à tous »).</span></div>';
     else if (ean) banners += '<div class="banner banner-warn sofia-partiel"><span>⚠</span><span class="grow"><strong>Annulation partielle dans SOFIA</strong> : ' + ui.plural(ean.annulees, 'session annulée') + ' (statut « 0 - Annulée ») sur ' + ean.total + ' dans ce ' + ean.portee + ', ' + ui.plural(ean.actives, 'session reste active', 'sessions restent actives') + '. Vérifiez que la formation a bien lieu avant de décider.</span></div>';
     if (!st.source) banners += '<div class="banner banner-warn">Fichier source absent : heures, badges et export indisponibles. Importez-le depuis l\'onglet Modules.</div>';
     return '<div class="card mod-card" id="mod-header">' +
@@ -12245,8 +12245,6 @@ var SV = (function (g) {
   function overQuota(m, c) {
     var dup = c && c.acquisCeModule ? ['Déjà retenu(e) en campagne 1 sur ce module : ses heures sont dans le gel, un Oui lui ferait suivre deux fois la même formation'] : []; // v3.2.0-pre-alpha6.3 (C8)
     if (c && c.secteur === 'PR') dup = dup.concat(["Enseignant(e) du privé (PR) : à retenir seulement après les candidatures du public, et une fois reçu l'accord de son organisme de formation (FORMIRIS le plus souvent)"]); // v3.2.0-pre-alpha6.8 (C35)
-    var ea37 = m && SV.store.state.source && SV.etatAnnulation ? SV.etatAnnulation(SV.store.state.source.idx, m) : null; // v3.2.0-pre-alpha6.9 (C37)
-    if (ea37 && ea37.etat === 'ferme') dup = dup.concat(['Module fermé dans SOFIA : toutes les sessions sont au statut « 0 - Annulée », un Oui ne mènera à aucune formation']);
     if (!m || !c || c.noSource || c.discExcluded || m.isCP50 || (SV.gelExempt && SV.gelExempt(m.code))) return dup.length ? dup : null;
     var lim = SV.store.state.settings.threshold; lim = typeof lim === 'number' && lim > 0 ? lim : 24;
     var r = [];
@@ -12257,6 +12255,22 @@ var SV = (function (g) {
     return r.length ? r : null;
   }
   function name(c) { return (c.nomAff || c.nom2 || '') + ' ' + (c.prenomAff || c.prenom2 || ''); }
+  /** v3.2.0-pre-alpha6.9.1 (C38) : module fermé dans SOFIA (toutes ses sessions annulées) d'après le fichier source chargé. */
+  function fermeSofia(m) {
+    var s = SV.store.state.source;
+    if (!m || !m.code || !s || !SV.etatAnnulation) return false;
+    try { var e = SV.etatAnnulation(s.idx, m); return !!(e && e.etat === 'ferme'); } catch (err) { return false; }
+  }
+  /** v3.2.0-pre-alpha6.9.1 (C38) : refus d'un Oui sur un module fermé, message et trace. Toujours 0 décision écrite. */
+  function refusFerme(m, qui) {
+    var s = SV.store.state.source, src = s && s.name ? s.name : 'le fichier source';
+    SV.log('Oui refusé : module ' + m.code + ' fermé dans SOFIA (' + qui + ')', 'warn');
+    if (SV.ui && SV.ui.modal) SV.ui.modal({ title: 'Oui impossible : module fermé dans SOFIA', html:
+      '<p>Toutes les sessions du module <strong>' + SV.esc(m.code) + '</strong> sont au statut « 0 - Annulée » d\'après <strong>' + SV.esc(src) + '</strong>. Personne ne peut y être convoqué, et un Oui compterait à tort dans les heures accordées.</p>' +
+      '<p class="muted">Si le module est en réalité ouvert, recharge un fichier source à jour (onglet Modules) : le blocage tombera de lui-même.</p>',
+      buttons: [{ label: 'Compris', value: true, cls: 'btn-primary' }] });
+    return Promise.resolve(0);
+  }
   function shared() { return !!(SV.gristDecisions && SV.gristDecisions.isOn()); }
 
   SV.store.setDecision = function (moduleId, personKey, value) {
@@ -12265,6 +12279,7 @@ var SV = (function (g) {
     var c = SV.store.candidateOf(m, personKey), before = SV.store.decisionValue(personKey, m.code);
     SV.log('Clic ' + value + ' : ' + (c ? name(c) : personKey) + ' (' + m.code + '), avant : ' + before, 'info'); // v3.2.0-pre-alpha6.3 (C12)
     if (recalcul()) return Promise.resolve(0); // v3.2.0-pre-alpha6.3 (C13)
+    if (value === 'Oui' && before !== 'Oui' && fermeSofia(m)) return refusFerme(m, c ? name(c) : personKey); // v3.2.0-pre-alpha6.9.1 (C38)
     var ask = value === 'Oui' && before !== 'Oui' ? overQuota(m, c) : null;
     var go = function () {
       return single.apply(SV.store, args).then(function (n) {
@@ -12284,6 +12299,7 @@ var SV = (function (g) {
     var m = SV.store.getModule(moduleId), args = arguments;
     SV.log('Décision groupée ' + value + ' : ' + (personKeys || []).length + ' personne(s) (' + (m ? m.code : '?') + ')', 'info'); // v3.2.0-pre-alpha6.3 (C12)
     if (recalcul()) return Promise.resolve(0); // v3.2.0-pre-alpha6.3 (C13)
+    if (value === 'Oui' && fermeSofia(m)) return refusFerme(m, 'Oui à tous, ' + (personKeys || []).length + ' personne(s)'); // v3.2.0-pre-alpha6.9.1 (C38)
     if (value !== 'Oui' || !m || !m.code || !SV.ui || !SV.ui.confirm) return bulk.apply(SV.store, args);
     var hits = [];
     (personKeys || []).forEach(function (k) {
@@ -12307,7 +12323,7 @@ var SV = (function (g) {
     return true;
   }
   SV.store.subscribe(function () { if (typeof document !== 'undefined' && document.body) document.body.classList.toggle('sv-recalcul', SV.store.state.sourceStatus === 'loading'); });
-  SV.gardeFous = { overQuota: overQuota, recalcul: recalcul };
+  SV.gardeFous = { overQuota: overQuota, recalcul: recalcul, fermeSofia: fermeSofia };
 })(SV);
 /* ===== 99-main.js ===== */
 /* Démarrage de l'application. */

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: https://grist.numerique.gouv.fr https://docs.getgrist.com; worker-src blob:; child-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://grist.numerique.gouv.fr https://docs.getgrist.com; font-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vérificateur SOFIA v3.2.0-pre-alpha6.9.2 — EAFC Créteil</title>
+<title>Vérificateur SOFIA v4.0.0-beta.1 — EAFC Créteil</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
 <style>
 /* Vérificateur SOFIA v3.1 — feuille de style unique (palette héritée de la v2, polices système, aucune ressource distante) */
@@ -707,7 +707,7 @@ body.sv-recalcul .seg[data-key] button{opacity:.4;cursor:progress}
   <div class="banner-wrap" role="img" aria-label="EAFC Créteil — École Académique de la Formation Continue"><div class="banner-left"></div></div>
   <div class="appbar">
     <span class="appbar-title">Vérificateur des candidatures SOFIA</span>
-    <span class="appbar-meta" title="Version 3.2.0-pre-alpha6.9.2 · traitement 100 % local, aucune connexion requise">v3.2.0-pre-alpha6.9.2 · 100 % local</span>
+    <span class="appbar-meta" title="Version 4.0.0-beta.1 · traitement 100 % local, aucune connexion requise">v4.0.0-beta.1 · 100 % local</span>
   </div>
 </header>
 
@@ -769,7 +769,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.9.2';
+  g.SV.VERSION = g.SV.VERSION || '4.0.0-beta.1';
   g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
@@ -3738,7 +3738,7 @@ var SV = (function (g) {
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.9.2';
+  g.SV.VERSION = g.SV.VERSION || '4.0.0-beta.1';
   g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);

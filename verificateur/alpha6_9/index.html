@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: https://grist.numerique.gouv.fr https://docs.getgrist.com; worker-src blob:; child-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://grist.numerique.gouv.fr https://docs.getgrist.com; font-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vérificateur SOFIA v3.2.0-pre-alpha6.9.1 — EAFC Créteil</title>
+<title>Vérificateur SOFIA v3.2.0-pre-alpha6.9.2 — EAFC Créteil</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
 <style>
 /* Vérificateur SOFIA v3.1 — feuille de style unique (palette héritée de la v2, polices système, aucune ressource distante) */
@@ -707,7 +707,7 @@ body.sv-recalcul .seg[data-key] button{opacity:.4;cursor:progress}
   <div class="banner-wrap" role="img" aria-label="EAFC Créteil — École Académique de la Formation Continue"><div class="banner-left"></div></div>
   <div class="appbar">
     <span class="appbar-title">Vérificateur des candidatures SOFIA</span>
-    <span class="appbar-meta" title="Version 3.2.0-pre-alpha6.9.1 · traitement 100 % local, aucune connexion requise">v3.2.0-pre-alpha6.9.1 · 100 % local</span>
+    <span class="appbar-meta" title="Version 3.2.0-pre-alpha6.9.2 · traitement 100 % local, aucune connexion requise">v3.2.0-pre-alpha6.9.2 · 100 % local</span>
   </div>
 </header>
 
@@ -769,7 +769,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.9.1';
+  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.9.2';
   g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
@@ -2380,8 +2380,11 @@ var SV = (function (g) {
       var fixed = function (c) { return !!thisRun[SV.decisionKey(c.personKey, code)]; }; // décidé par un autre groupe dans cette passe
       var r = { id: m.id, code: code, groupe: m.groupe || '', lib: m.lib || '', candidates: cands.length, capacity: hasCap ? cap : null, isCP50: isCP50,
         alreadyOui: 0, alreadyNon: 0, dejaC1: 0, prive: 0, eligible: 0, selected: 0, overHours: 0, prepa: 0, fstp: 0, notFound: 0, overCapacity: 0, setNon: 0, reset: 0 };
-      if (capacities && typeof capacities.closedOf === 'function' && capacities.closedOf(m)) { // v3.2.0-pre-alpha6.9 (C37) : module fermé dans SOFIA, aucune décision proposée
-        r.ferme = true; r.alreadyOui = cands.filter(function (x) { return dv(x.c) === 'Oui'; }).length; report.push(r); return;
+      if (capacities && typeof capacities.closedOf === 'function' && capacities.closedOf(m)) { // v3.2.0-pre-alpha6.9 (C37) : module fermé dans SOFIA, aucun Oui proposé
+        r.ferme = true; r.alreadyOui = cands.filter(function (x) { return dv(x.c) === 'Oui'; }).length;
+        // v3.2.0-pre-alpha6.9.2 (C42) : option « Passent à Non » : les candidats en attente passent à Non (motif « Formation fermée ou annulée », C37)
+        if (opts.othersToNon) cands.forEach(function (x) { var v = dv(x.c); if (v === 'Oui') return; if (v === 'Non') { r.alreadyNon++; return; } push(x.c, code, m.id, 'Non'); r.setNon++; });
+        report.push(r); return;
       }
       var eligible = [];
       cands.forEach(function (x) {
@@ -3735,7 +3738,7 @@ var SV = (function (g) {
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.9.1';
+  g.SV.VERSION = g.SV.VERSION || '3.2.0-pre-alpha6.9.2';
   g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
@@ -5346,8 +5349,11 @@ var SV = (function (g) {
       var fixed = function (c) { return !!thisRun[SV.decisionKey(c.personKey, code)]; }; // décidé par un autre groupe dans cette passe
       var r = { id: m.id, code: code, groupe: m.groupe || '', lib: m.lib || '', candidates: cands.length, capacity: hasCap ? cap : null, isCP50: isCP50,
         alreadyOui: 0, alreadyNon: 0, dejaC1: 0, prive: 0, eligible: 0, selected: 0, overHours: 0, prepa: 0, fstp: 0, notFound: 0, overCapacity: 0, setNon: 0, reset: 0 };
-      if (capacities && typeof capacities.closedOf === 'function' && capacities.closedOf(m)) { // v3.2.0-pre-alpha6.9 (C37) : module fermé dans SOFIA, aucune décision proposée
-        r.ferme = true; r.alreadyOui = cands.filter(function (x) { return dv(x.c) === 'Oui'; }).length; report.push(r); return;
+      if (capacities && typeof capacities.closedOf === 'function' && capacities.closedOf(m)) { // v3.2.0-pre-alpha6.9 (C37) : module fermé dans SOFIA, aucun Oui proposé
+        r.ferme = true; r.alreadyOui = cands.filter(function (x) { return dv(x.c) === 'Oui'; }).length;
+        // v3.2.0-pre-alpha6.9.2 (C42) : option « Passent à Non » : les candidats en attente passent à Non (motif « Formation fermée ou annulée », C37)
+        if (opts.othersToNon) cands.forEach(function (x) { var v = dv(x.c); if (v === 'Oui') return; if (v === 'Non') { r.alreadyNon++; return; } push(x.c, code, m.id, 'Non'); r.setNon++; });
+        report.push(r); return;
       }
       var eligible = [];
       cands.forEach(function (x) {
@@ -9384,7 +9390,7 @@ var SV = (function (g) {
     if (m.isCP50) banners += '<div class="banner banner-warn cp50-guard"><strong>Atelier CP50</strong> : les ateliers se traitent au fil de l\'eau, hors quota et hors campagne. Si tu le traites quand même ici, la sélection automatique te demandera confirmation ; elle écarte les FSTP mais accepte les Prépa concours.</div>';
     if (m.code && st.source && !m.inCI) banners += '<div class="banner banner-warn">Aucune candidature individuelle avec le code ' + esc(m.code) + ' dans le fichier source : vérifiez le code du module ou la fraîcheur du fichier source. L\'export de ce module sera vide.</div>';
     var ean = st.source ? SV.etatAnnulation(st.source.idx, m) : null; // v3.2.0-pre-alpha6.9 (C37)
-    if (ean && ean.etat === 'ferme') banners += '<div class="banner banner-err sofia-ferme"><span>⛔</span><span class="grow"><strong>Module fermé dans SOFIA</strong> : ' + (ean.annulees > 1 ? 'les ' + ean.annulees + ' sessions de ce ' + ean.portee + ' sont' : 'la session de ce ' + ean.portee + ' est') + ' au statut « 0 - Annulée » (fichier source). Un Non prendra d\'office le motif « Formation fermée ou annulée » ; aucun Oui n\'est possible sur ce module (sélection automatique, clic ou « Oui à tous »).</span></div>';
+    if (ean && ean.etat === 'ferme') banners += '<div class="banner banner-err sofia-ferme"><span>⛔</span><span class="grow"><strong>Module fermé dans SOFIA</strong> : ' + (ean.annulees > 1 ? 'les ' + ean.annulees + ' sessions de ce ' + ean.portee + ' sont' : 'la session de ce ' + ean.portee + ' est') + ' au statut « 0 - Annulée » (fichier source). Un Non prendra d\'office le motif « Formation fermée ou annulée » ; aucun Oui n\'est possible sur ce module. Pour refuser d\'un coup les candidats en attente : sélection automatique, option « Passent à Non ».</span></div>';
     else if (ean) banners += '<div class="banner banner-warn sofia-partiel"><span>⚠</span><span class="grow"><strong>Annulation partielle dans SOFIA</strong> : ' + ui.plural(ean.annulees, 'session annulée') + ' (statut « 0 - Annulée ») sur ' + ean.total + ' dans ce ' + ean.portee + ', ' + ui.plural(ean.actives, 'session reste active', 'sessions restent actives') + '. Vérifiez que la formation a bien lieu avant de décider.</span></div>';
     if (!st.source) banners += '<div class="banner banner-warn">Fichier source absent : heures, badges et export indisponibles. Importez-le depuis l\'onglet Modules.</div>';
     return '<div class="card mod-card" id="mod-header">' +
@@ -9411,10 +9417,8 @@ var SV = (function (g) {
       '<input type="search" placeholder="Rechercher un nom, une discipline, un établissement" data-input="search" id="mod-search" value="' + esc(st.ui.search) + '" aria-label="Rechercher (touche /)">' +
       '<select data-change="badge-filter" aria-label="Filtrer par badge">' + badgeFilters().map(function (b) { return '<option value="' + b[0] + '"' + (f.badge === b[0] ? ' selected' : '') + '>' + b[1] + '</option>'; }).join('') + '</select>' +
       active + ((anyFilter(f) || st.ui.search) ? '<button type="button" class="btn-link muted" data-action="clear-filters">Tout effacer</button>' : '') + '</div>' +
-      '<div class="bulk-actions"><span class="muted">Pour les <b id="mod-shown-n">' + local.rows.length + '</b> lignes affichées :</span>' +
-      '<button type="button" class="btn btn-sm btn-ok" data-action="bulk" data-value="Oui">Tous Oui</button>' +
-      '<button type="button" class="btn btn-sm btn-ko" data-action="bulk" data-value="Non">Tous Non</button>' +
-      '<button type="button" class="btn btn-sm btn-neutral" data-action="bulk" data-value="En attente">Tous en attente</button></div></div>';
+      // v3.2.0-pre-alpha6.9.2 (C39) : « Tous Oui », « Tous Non », « Tous en attente » retirés (sondage d'équipe du 11/12) ; C40 : « Revenir sur mes décisions »
+      '<div class="bulk-actions"><button type="button" class="btn btn-sm btn-neutral" data-action="revert-mine" title="Remettre en attente mes décisions Oui et Non sur ce module, après aperçu">Revenir sur mes décisions…</button></div></div>';
   }
   function tableBody(m) {
     var st = S();
@@ -9468,7 +9472,7 @@ var SV = (function (g) {
           }
           return false; // pas de preventDefault : la sélection de texte et les liens restent normaux
         }
-        case 'bulk': bulk(m, el.dataset.value); return true;
+        case 'revert-mine': revertMine(m); return true; // v3.2.0-pre-alpha6.9.2 (C40)
         case 'motif-menu': {
           var cm = local.rows.filter(function (x) { return x.personKey === el.dataset.key; })[0] || m.candidates.filter(function (x) { return x.personKey === el.dataset.key; })[0];
           // le clic place aussi le curseur clavier sur cette ligne (comme les boutons de décision)
@@ -9649,15 +9653,60 @@ var SV = (function (g) {
       moveActive(1);
     });
   }
-  function bulk(m, value) {
-    var rows = local.rows;
-    if (!rows.length) { ui.toast('Aucune ligne affichée', 'warn'); return; }
-    var apply = function () {
-      SV.store.setDecisionsBulk(m.id, rows.map(function (c) { return c.personKey; }), value).then(function (n) { ui.toast(n + ' décision(s) modifiée(s) — Ctrl+Z pour annuler', 'ok'); });
+  /** v3.2.0-pre-alpha6.9.2 (C40) : « Revenir sur mes décisions ». Remet en attente, sur ce module et ce groupe, les seules
+   *  décisions Oui / Non dont l'auteur est le décisionnaire de ce poste, pour la période choisie, après aperçu nominatif.
+   *  Remplace « Tous en attente » (C39), qui effaçait aussi les décisions des collègues. Passe par la décision groupée :
+   *  point de restauration, une seule entrée Ctrl+Z, file Grist et conflits signalés comme pour toute décision.
+   *  Une décision reprise de Grist porte comme auteur la colonne Auteur : si elle diffère du décisionnaire, elle n'est pas
+   *  comptée (prudence : on ne touche jamais une décision dont on n'est pas sûr d'être l'auteur). */
+  function revertMine(m) {
+    var me = String(S().settings.decideur || '').trim();
+    if (!me) { ui.toast('Décisionnaire non renseigné (en haut à droite) : il sert à reconnaître tes décisions', 'warn', 6000); return; }
+    var nk = function (s) { return SV.norm ? SV.norm(String(s || '')) : String(s || '').trim().toLowerCase(); };
+    var meN = nk(me), seen = {}, mine = [], autres = 0;
+    m.candidates.forEach(function (c) {
+      if (seen[c.personKey]) return;
+      seen[c.personKey] = true;
+      var d = SV.store.getDecision(c.personKey, m.code);
+      if (!d || (d.value !== 'Oui' && d.value !== 'Non')) return;
+      if (nk(d.decideur) === meN) mine.push({ c: c, d: d }); else autres++;
+    });
+    if (!mine.length) { ui.toast('Aucune décision Oui ou Non de « ' + esc(me) + ' » sur ce module', 'info', 5000); return; }
+    var now = Date.now(), minuit = new Date();
+    minuit.setHours(0, 0, 0, 0);
+    var periodes = [['jour', 'Aujourd\'hui (depuis 00 h 00)', minuit.getTime()], ['4h', 'Les 4 dernières heures', now - 4 * 3600000],
+      ['1h', 'La dernière heure', now - 3600000], ['tout', 'Toute la campagne', 0]];
+    var choix = 'jour';
+    var liste = function () { var p = periodes.filter(function (x) { return x[0] === choix; })[0]; return mine.filter(function (x) { return (x.d.ts || 0) >= p[2]; }); };
+    var nom = function (c) { return (c.nomAff || c.nom2 || '') + ' ' + (c.prenomAff || c.prenom2 || ''); };
+    var corps = function () {
+      var l = liste();
+      if (!l.length) return '<p class="muted">Aucune de tes décisions sur cette période.</p>';
+      return '<p><b>' + ui.plural(l.length, 'décision') + '</b> repasser' + (l.length > 1 ? 'ont' : 'a') + ' « En attente » :</p><ul style="margin:6px 0 6px 18px;max-height:260px;overflow:auto">' +
+        l.slice(0, 60).map(function (x) {
+          return '<li>' + esc(nom(x.c)) + ' : <b>' + esc(x.d.value) + '</b>' + (x.d.value === 'Non' && x.d.motif && SV.motifLibelle ? ' (' + esc(SV.motifLibelle(x.d.motif)) + ')' : '') + ' <span class="muted">· ' + esc(ui.fmtWhen(x.d.ts)) + '</span></li>';
+        }).join('') + (l.length > 60 ? '<li>… et ' + (l.length - 60) + ' autre(s)</li>' : '') + '</ul>';
     };
-    if (S().settings.confirmBulk === false || rows.length <= 10) { apply(); return; }
-    ui.confirm('Appliquer la décision « ' + value + ' » aux ' + rows.length + ' candidats actuellement affichés du module ' + (m.code || '') + ' ?', { ok: 'Appliquer', title: 'Décision groupée' })
-      .then(function (ok) { if (ok) apply(); });
+    var html = '<p>Remet « En attente » les décisions Oui et Non prises par <b>' + esc(me) + '</b> sur le module <b>' + esc(m.code) + '</b>' + (m.groupe ? ' (groupe ' + esc(m.groupe) + ')' : '') + '. ' +
+      (autres ? ui.plural(autres, 'décision') + ' d\'autres auteurs (collègues, consolidé) ' + (autres > 1 ? 'restent' : 'reste') + ' telle' + (autres > 1 ? 's' : '') + ' quelle' + (autres > 1 ? 's' : '') + '.' : '') + '</p>' +
+      '<div class="field"><label for="revert-periode">Période</label><select id="revert-periode">' +
+      periodes.map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === choix ? ' selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('') + '</select></div>' +
+      '<div id="revert-liste">' + corps() + '</div>' +
+      '<p class="muted">Les décisions repassent en attente : ce n\'est pas forcément l\'état d\'avant ta session. Elles partent dans Grist comme toute décision ; si un collègue en a modifié une entre-temps, le bandeau de conflit le signale. Ctrl+Z annule le tout tant que la page n\'est pas rechargée.</p>';
+    return ui.modal({ title: 'Revenir sur mes décisions', html: html, wide: true,
+      buttons: [{ label: 'Annuler', value: null, cls: 'btn-neutral' }, { label: 'Remettre en attente', cls: 'btn-danger', value: function () { return liste(); } }],
+      after: function (back) {
+        var sel = back.querySelector('#revert-periode'), zone = back.querySelector('#revert-liste'), btn = back.querySelector('[data-modal-btn="1"]');
+        var maj = function () { var n = liste().length; if (zone) zone.innerHTML = corps(); if (btn) { btn.disabled = !n; btn.textContent = n ? 'Remettre en attente (' + n + ')' : 'Rien à remettre'; } };
+        if (sel) sel.addEventListener('change', function () { choix = sel.value; maj(); });
+        maj();
+      } }).then(function (l) {
+      if (!l || !l.length) return;
+      SV.log('Revenir sur mes décisions : ' + l.length + ' décision(s) de ' + me + ' remise(s) en attente (' + m.code + (m.groupe ? ' grp ' + m.groupe : '') + ', période : ' + choix + ')', 'info');
+      return SV.store.setDecisionsBulk(m.id, l.map(function (x) { return x.c.personKey; }), 'En attente').then(function (n) {
+        ui.toast(ui.plural(n, 'décision') + ' remise' + (n > 1 ? 's' : '') + ' en attente. Ctrl+Z pour annuler', 'ok', 5000);
+      });
+    });
   }
 
   ui.views.module = view;
@@ -10209,14 +10258,13 @@ var SV = (function (g) {
       h += '<div class="card set-card"><h2>Affichage</h2>' +
         prefRow('Afficher les messages dans le tableau', 'Sinon, un simple indicateur ; le message reste lisible dans la fiche', ui.switchBtn('showMessages', s.showMessages !== false)) +
         prefRow('Établissements en minuscules', 'Plus lisible que les capitales du fichier source (disciplines et grades aussi)', ui.switchBtn('niceCase', s.niceCase !== false)) +
-        prefRow('Confirmer les décisions groupées', 'Demande une confirmation au-delà de 10 lignes', ui.switchBtn('confirmBulk', s.confirmBulk !== false)) +
         prefRow('Taille du texte', 'S\'ajoute au zoom du navigateur', '<div class="segmented sm"><button type="button" class="' + (s.textSize !== 'large' ? 'active' : '') + '" data-action="text-size" data-value="normal">Normale</button><button type="button" class="' + (s.textSize === 'large' ? 'active' : '') + '" data-action="text-size" data-value="large">Grande</button></div>') + '</div>';
       // 3. Mes données
       h += '<div class="card set-card"><h2>Mes données</h2>' +
         '<div class="pref-row" style="border-top:none;padding-top:0"><div class="small" style="color:var(--ink2)">' + (st.storageMode === 'memory' ? '<span class="t-ko b">Ce navigateur ne conserve rien à la fermeture de la page : sauvegardez votre session avant de fermer.</span>' :
           'Tout est enregistré automatiquement sur cet ordinateur, dans ce navigateur. ') + (st.lastSessionExportAt ? 'Session sauvegardée le ' + esc(ui.fmtWhen(st.lastSessionExportAt)) + ' · ' + ui.plural(st.changesSinceExport, 'décision') + ' depuis' : 'Aucune sauvegarde de session pour l\'instant') + '</div>' +
         '<div class="btn-group"><button type="button" class="btn btn-primary" data-action="export-session">Sauvegarder (.json)</button><label class="btn" for="session-file-settings">Restaurer…</label><input type="file" id="session-file-settings" accept=".json,application/json"></div></div>' +
-        prefRow('Points de restauration', 'Copies automatiques de la session, prises quelques minutes après vos changements et juste avant chaque action groupée (décision groupée, sélection automatique, restauration, nouvelle campagne, retrait d\'un module). Les ' + SV.store.BACKUP_MAX + ' plus récentes sont conservées.', '<button type="button" class="btn" data-action="backup-now"' + (st.storageMode === 'memory' ? ' disabled' : '') + '>Créer un point maintenant</button>') +
+        prefRow('Points de restauration', 'Copies automatiques de la session, prises quelques minutes après vos changements et juste avant chaque action groupée (retour sur mes décisions, sélection automatique, restauration, nouvelle campagne, retrait d\'un module). Les ' + SV.store.BACKUP_MAX + ' plus récentes sont conservées.', '<button type="button" class="btn" data-action="backup-now"' + (st.storageMode === 'memory' ? ' disabled' : '') + '>Créer un point maintenant</button>') +
         backupsList(st) +
         prefRow('Nouvelle campagne', 'Efface modules et décisions ; garde le fichier source et les réglages. Une confirmation est demandée.', '<button type="button" class="btn btn-danger" data-action="new-campaign">Nouvelle campagne…</button>') + '</div>';
       // 4. Options avancées + Console (repliées)
@@ -10291,7 +10339,9 @@ var SV = (function (g) {
         case 'backup-restore': {
           var b = st.backups.filter(function (x) { return x.id === +el.dataset.id; })[0];
           if (!b) return true;
-          ui.confirm('Revenir au point du ' + ui.fmtWhen(b.ts) + ' (' + b.reason + ' : ' + ui.plural(b.modules, 'module') + ', ' + ui.plural(b.decisions, 'décision') + ') ? Les modules et décisions actuels seront remplacés. Un point de l\'état actuel est pris juste avant, pour pouvoir revenir en arrière.', { ok: 'Revenir à ce point', title: 'Point de restauration', danger: true })
+          ui.confirm('Revenir au point du ' + ui.fmtWhen(b.ts) + ' (' + b.reason + ' : ' + ui.plural(b.modules, 'module') + ', ' + ui.plural(b.decisions, 'décision') + ') ? Les modules et décisions actuels seront remplacés. Un point de l\'état actuel est pris juste avant, pour pouvoir revenir en arrière.' +
+            (SV.gristDecisions && SV.gristDecisions.isOn() ? ' Décisions partagées actives : ce retour ne vaut que pour ce poste. À la synchronisation suivante, les décisions déjà enregistrées dans Grist reprendront leur place. Pour défaire tes propres décisions sur un module, utilise plutôt « Revenir sur mes décisions » dans la vue Module.' : ''), // v3.2.0-pre-alpha6.9.2 (C41)
+            { ok: 'Revenir à ce point', title: 'Point de restauration', danger: true })
             .then(function (ok) { if (!ok) return; return SV.store.restoreBackup(b.id).then(function (r) { ui.toast('Retour au point du ' + ui.fmtWhen(b.ts) + ' : ' + ui.plural(r.modulesAdded, 'module') + ', ' + ui.plural(r.decisionsAdded, 'décision'), 'ok', 6000); ui.go('dashboard'); }).catch(function (e) { ui.toast('Retour impossible : ' + esc(e.message), 'err', 6000); }); });
           return true;
         }
@@ -10454,7 +10504,7 @@ var SV = (function (g) {
         '<td><div class="ellipsis" title="' + esc(r.lib) + '">' + esc(r.lib) + '</div></td>' +
         '<td class="num">' + (free === null ? '<span class="muted" title="Pas de plafond">—</span>' : free + (r.capacityDefault ? '<span class="muted" title="Module et groupe absents du tableau des capacités : plafond par défaut">*</span>' : '')) + '</td>' +
         '<td class="num">' + r.eligible + '</td><td class="num"><b class="' + (r.selected ? 't-ok' : 'muted') + '">' + r.selected + '</b></td>' +
-        '<td class="num c-last small muted">' + (r.ferme ? '<span class="t-ko b">module fermé dans SOFIA</span>' : full ? 'module complet' : (out.join(' · ') || '—')) + '</td></tr>';
+        '<td class="num c-last small muted">' + (r.ferme ? '<span class="t-ko b">module fermé dans SOFIA</span>' + (r.setNon ? ' · ' + r.setNon + ' Non, formation fermée' : ' · « Passent à Non » pour les refuser') : full ? 'module complet' : (out.join(' · ') || '—')) + '</td></tr>';
     });
     h += '</tbody></table>';
     if (res.report.some(function (r) { return r.capacityDefault; })) h += '<div class="hint auto-hint">* Module et groupe absents du tableau des capacités (Réglages) : plafond de ' + (st.settings.defaultCapacity || 25) + ' places par défaut (Réglages › Options avancées).</div>';
@@ -10468,7 +10518,12 @@ var SV = (function (g) {
   function applyLabel(res) {
     var c = counts(res);
     if (!c.total) return 'Rien à appliquer';
-    return 'Appliquer · ' + c.sel + ' Oui sur ' + ui.plural(c.mods, 'module') + (c.non ? ' · ' + c.non + ' Non' : '') + (c.reset ? ' · ' + c.reset + ' remis en attente' : '');
+    // v3.2.0-pre-alpha6.9.2 (C42) : pas de « 0 Oui sur 0 module » quand seuls des Non s'appliquent (module fermé)
+    var parts = [];
+    if (c.sel || !c.non) parts.push(c.sel + ' Oui sur ' + ui.plural(c.mods, 'module'));
+    if (c.non) parts.push(c.non + ' Non');
+    if (c.reset) parts.push(c.reset + ' remis en attente');
+    return 'Appliquer · ' + parts.join(' · ');
   }
 
   /** Ouvre le dialogue pour une liste d'identifiants de modules (null = tous). */
@@ -12229,7 +12284,7 @@ var SV = (function (g) {
 /* v3.2.0-pre-alpha6 (27/11/2026) : garde-fous des décisions manuelles (cahier des charges alpha6, ajouts du 27/11).
  *  - Oui cliqué à la main sur une personne dont le Total dépasse la limite (24 h), ou dont le badge C1 est à « quota
  *    atteint » : confirmation, sans rien bloquer (même principe que le garde-fou CP50). Origine : cas DJAROUN du test
- *    d'Arnaud, Oui manuel à 46 h signalé seulement par le chiffre rouge. « Oui à tous » : une seule confirmation.
+ *    d'Arnaud, Oui manuel à 46 h signalé seulement par le chiffre rouge. « Oui à tous » : une seule confirmation (bouton retiré en pré-alpha6.9.2, C39 ; la fonction reste, socle de C40).
  *    Pas de confirmation sur un atelier CP50, un module exempté ou une discipline hors limite (la limite ne joue pas).
  *  - Non manuel avec les décisions partagées (décision 4 : motif obligatoire, présélectionné par le calcul) : le menu des
  *    motifs s'ouvre sur le motif calculé, « Non puis Entrée » suffit ; Échap garde aussi le motif calculé. Sans motif
@@ -12311,7 +12366,7 @@ var SV = (function (g) {
     return SV.ui.confirm('', { title: 'Oui à tous : ' + hits.length + ' personne(s) à vérifier', ok: 'Confirmer les ' + personKeys.length + ' Oui', cancel: 'Annuler',
       html: '<p>' + hits.length + ' des ' + personKeys.length + ' personnes demandent une vérification :</p><ul style="margin:8px 0 8px 18px">' +
         hits.slice(0, 8).map(function (h) { return '<li><strong>' + SV.esc(name(h.c)) + '</strong> : ' + SV.esc(h.r.join(' ; ')) + '</li>'; }).join('') + (hits.length > 8 ? '<li>… et ' + (hits.length - 8) + ' autre(s)</li>' : '') + '</ul>' +
-        '<p class="muted">Rien n\'est bloqué. Pour les écarter, filtre la liste (≤ 24 h) avant « Oui à tous ». Les PR se traitent un par un, après le public.</p>' })
+        '<p class="muted">Rien n\'est bloqué. Pour les écarter, annule et décide-les un par un. Les PR se traitent un par un, après le public.</p>' })
       .then(function (ok) { return ok ? bulk.apply(SV.store, args) : 0; });
   };
   /** v3.2.0-pre-alpha6.3 (C13) : pendant une extraction du fichier source (« Chargement », quelques secondes après l'ouverture),

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: https://grist.numerique.gouv.fr https://docs.getgrist.com; worker-src blob:; child-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://grist.numerique.gouv.fr https://docs.getgrist.com; font-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vérificateur SOFIA v4.0.0-beta.1 — EAFC Créteil</title>
+<title>Vérificateur SOFIA v4.0.0-beta.2 — EAFC Créteil</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
 <style>
 /* Vérificateur SOFIA v3.1 — feuille de style unique (palette héritée de la v2, polices système, aucune ressource distante) */
@@ -698,6 +698,23 @@ body.sv-recalcul .seg[data-key] button{opacity:.4;cursor:progress}
 .bk-meta{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .badge-gel{background:#e8f0f7;color:#1f4e79;font-size:11px;margin-left:6px;cursor:help}.badge-gel.plein{background:var(--ko-light);color:var(--ko)}.badge-gel.inactif{opacity:.6}.grist-line{padding:6px 12px;font-size:12.5px}.badge-gel.hors{background:#eeede8;color:var(--muted)}.badge-gel.dans{background:#e3efe6;color:#2d6a43}.mod-table td.c-dec{white-space:nowrap}
+.linklike{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}.linklike:hover{color:var(--accent)}
+/* ---- Onglet Garant (v4.0.0-beta.2) ---- */
+.gar-sel{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;margin-right:8px}.gar-sel select{height:30px;font-size:13px}
+.gar-sep{display:inline-block;width:1px;height:22px;background:#d8dde3;margin:0 6px}
+.gar-l{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11.5px;font-weight:600;margin:0 4px 2px 0;white-space:nowrap}
+.gar-l1{background:#fde2e1;color:#a4262c}.gar-l2{background:#fff1d6;color:#8a5300}.gar-l3{background:#e8f0f7;color:#1f4e79}
+.gar-st{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.gar-st-todo{background:#fff1d6;color:#8a5300}.gar-st-ok{background:#dff3e0;color:#1e6b2a}.gar-st-mod{background:#dcf4f5;color:#11616a}
+.gar-comm{cursor:help;color:var(--muted)}
+.gar-table tr.gar-open td{background:#f6f8fa}
+.gar-table tr.gar-detail td{background:#fafbfc;border-top:0}
+.gar-detail-in{padding:4px 0 10px}
+.gar-mods{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
+.gar-mods th{font-weight:600;color:var(--muted);text-align:left;padding:4px 6px;border-bottom:1px solid #e3e7ec}
+.gar-mods td{padding:4px 6px;border-bottom:1px solid #eef1f4;vertical-align:top}
+.gar-mods th:nth-child(1){width:12%}.gar-mods th:nth-child(2){width:30%}.gar-mods th:nth-child(3){width:7%}.gar-mods th:nth-child(4){width:8%}.gar-mods th:nth-child(5){width:16%}.gar-mods th:nth-child(6){width:12%}.gar-mods th:nth-child(7){width:8%}.gar-mods th:nth-child(8){width:7%}
+.gar-note{margin-top:8px;font-size:12.5px}.gar-foot{margin-top:8px}
 </style>
 </head>
 <body>
@@ -707,7 +724,7 @@ body.sv-recalcul .seg[data-key] button{opacity:.4;cursor:progress}
   <div class="banner-wrap" role="img" aria-label="EAFC Créteil — École Académique de la Formation Continue"><div class="banner-left"></div></div>
   <div class="appbar">
     <span class="appbar-title">Vérificateur des candidatures SOFIA</span>
-    <span class="appbar-meta" title="Version 4.0.0-beta.1 · traitement 100 % local, aucune connexion requise">v4.0.0-beta.1 · 100 % local</span>
+    <span class="appbar-meta" title="Version 4.0.0-beta.2 · traitement 100 % local, aucune connexion requise">v4.0.0-beta.2 · 100 % local</span>
   </div>
 </header>
 
@@ -718,6 +735,7 @@ body.sv-recalcul .seg[data-key] button{opacity:.4;cursor:progress}
     <button class="nav-btn" data-view="board" data-key="3">Négociation &gt; 24h</button>
     <button class="nav-btn" data-view="inscrits" data-key="4">Candidats inscrits</button>
       <button class="nav-btn" data-view="depassements" data-key="5">Dépassements 24h</button>
+    <button class="nav-btn" data-view="garant" data-key="8" hidden>Garant</button>
     <button class="nav-btn" data-view="export" data-key="6">Export</button>
     <button class="nav-btn" data-view="settings" data-key="7">Réglages</button>
   </div>
@@ -769,7 +787,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '4.0.0-beta.1';
+  g.SV.VERSION = g.SV.VERSION || '4.0.0-beta.2';
   g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
@@ -3738,7 +3756,7 @@ var SV = (function (g) {
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '4.0.0-beta.1';
+  g.SV.VERSION = g.SV.VERSION || '4.0.0-beta.2';
   g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
@@ -8654,6 +8672,10 @@ var SV = (function (g) {
       var v = b.dataset.view;
       b.classList.toggle('active', v === st.ui.view);
       if (v === 'module') { b.hidden = !mod; if (mod) b.innerHTML = 'Module <span class="count">' + esc(mod.code || '?') + '</span>'; }
+      if (v === 'garant') { // v4.0.0-beta.2 : onglet visible dans le widget Grist, décisions partagées actives
+        var gOk = !!(SV.garant && SV.garant.available()); b.hidden = !gOk;
+        if (gOk) { SV.garant.ensure(); var gN = SV.garant.badgeCount(); b.innerHTML = 'Garant' + (gN ? ' <span class="count">' + gN + '</span>' : ''); }
+      }
       if (v === 'dashboard') b.innerHTML = 'Modules' + (st.modules.length ? ' <span class="count">' + st.modules.length + '</span>' : '');
       if (v === 'inscrits') {
         // en vue Module, on n'impose pas le recalcul à chaque décision : dernière valeur connue
@@ -8868,7 +8890,7 @@ var SV = (function (g) {
       }
       if (inField) return;
       if (e.key === '?') { e.preventDefault(); ui.help(); return; }
-      if (/^[1-7]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (/^[1-8]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
         var b = document.querySelector('.nav-btn[data-key="' + e.key + '"]');
         if (b && !b.hidden) { ui.go(b.dataset.view); e.preventDefault(); return; }
       }
@@ -11160,6 +11182,330 @@ var SV = (function (g) {
 })(SV);
 
 
+/* ===== 72-ui-garant.js ===== */
+/* v4.0.0-beta.2 (15/12/2026) : onglet « Garant » (vue Garant, premier temps).
+ *
+ * N'apparaît que dans le widget Grist, décisions partagées actives (module 37). Hors widget : onglet caché, rien ne change.
+ * Lecture :
+ *   - Decisions_etat_summary_Courriel (page « Cas garant ») : une ligne par personne, listes 1 / 2 / 3, garant, alerte de rattachement ;
+ *   - Examens_garant : statut de l'examen (À examiner, Confirmé, Modifié) et commentaire, par courriel ;
+ *   - le détail des modules de chaque personne vient des lignes de Decisions_etat déjà lues par le module 37 (aucune lecture en plus).
+ * Écriture : uniquement dans Examens_garant (Statut, Commentaire). Examine_par et Date_examen sont posés par Grist (formules déclencheurs).
+ * Le garant ne modifie pas encore les décisions depuis cet onglet : la règle (action directe tracée ou proposition) reste à trancher.
+ * Le garant affiché est choisi dans la liste (mémorisé sur ce poste) ; par défaut, celui dont le nom est le décisionnaire des Réglages.
+ * Les identifiants de tables et de colonnes sont dans CFG. */
+(function (SV) {
+  'use strict';
+  var ui = SV.ui, esc = SV.esc;
+  var S = function () { return SV.store.state; };
+
+  var CFG = {
+    synth: 'Decisions_etat_summary_Courriel', exam: 'Examens_garant',
+    c: { mail: 'Courriel', nom: 'Nom', prenom: 'Prenom', disc: 'Discipline', hc1: 'H_C1', houi: 'H_C2_oui', hdem: 'H_C2_demandees', htot: 'H_total',
+      nbAutre: 'Nb_autre_garant', hors: 'Hors_seuil', nbMod: 'Nb_modules_demandes', listes: 'Listes', garant: 'Garant', alerte: 'Alerte_rattachement', statut: 'Statut_examen' },
+    e: { mail: 'Courriel', statut: 'Statut', comm: 'Commentaire', par: 'Examine_par', date: 'Date_examen' },
+    statuts: { todo: 'À examiner', ok: 'Confirmé', mod: 'Modifié' },
+    seuil: 24, lsKey: 'sofia_verif_garant_choisi', timeoutMs: 30000, staleMs: 60000
+  };
+
+  var G = {
+    tried: false, loading: false, error: '', at: null, people: [], garants: {}, exam: {}, choice: null,
+    filter: 'todo', liste: 'all', query: '', open: {}, busy: {}
+  };
+
+  // ---------------- Outils ----------------
+  /** Widget Grist, décisions partagées actives, et synthèse « Cas garant » présente dans le document (sinon onglet caché). */
+  function available() {
+    var gd = SV.gristDecisions;
+    if (!(gd && gd.isOn() && window.grist && window.grist.docApi)) return false;
+    var sch = gd.state && gd.state.schema;
+    return !sch || !!sch[CFG.synth];
+  }
+  function msg(e) { return e && e.message ? e.message : String(e); }
+  function str(x) { return x === null || x === undefined ? '' : String(x).trim(); }
+  function num(x) { var n = Number(x); return isNaN(n) ? 0 : n; }
+  function wt(p, ms, l) { return SV.grist && SV.grist.util ? SV.grist.util.withTimeout(p, ms || CFG.timeoutMs, l) : p; }
+  function log(t, l) { SV.log('Vue Garant : ' + t, l || 'info'); }
+  function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+  function rerender() { if (S().ui.view === 'garant') ui.render(); else ui.renderNav(); }
+  /** Choix multiple Grist : ['L', 'Liste 1', ...] ; texte « Liste 1, Liste 3 » accepté aussi. */
+  function listOf(v) {
+    if (Array.isArray(v)) return v[0] === 'L' ? v.slice(1).map(str).filter(Boolean) : v.map(str).filter(Boolean);
+    return str(v) ? str(v).split(/\s*,\s*/).filter(Boolean) : [];
+  }
+  /** Colonne d'affichage de la référence Garant (gristHelper_Display…) : celle dont les valeurs sont des textes cohérents avec Garant. */
+  function displayCol(cols) {
+    var gar = cols[CFG.c.garant] || [];
+    var cands = Object.keys(cols).filter(function (k) { return /^gristHelper_Display/.test(k); });
+    for (var j = 0; j < cands.length; j++) {
+      var vals = cols[cands[j]], map = {}, ok = true, seen = false;
+      for (var i = 0; i < vals.length && ok; i++) {
+        var v = vals[i], g = gar[i];
+        if (v !== null && v !== undefined && typeof v !== 'string') { ok = false; break; }
+        if (!g) continue;
+        if (!v) continue;
+        seen = true;
+        if (map[g] !== undefined && map[g] !== v) ok = false; else map[g] = v;
+      }
+      if (ok && seen) return cands[j];
+    }
+    return '';
+  }
+
+  // ---------------- Lecture ----------------
+  function parseSynth(cols) {
+    var C = CFG.c, dc = displayCol(cols), people = [], garants = {};
+    (cols.id || []).forEach(function (id, i) {
+      var g = function (c) { return cols[c] ? cols[c][i] : null; };
+      var gid = num(g(C.garant)), glbl = dc ? str(cols[dc][i]) : '';
+      var p = { id: id, mail: str(g(C.mail)), nom: str(g(C.nom)), prenom: str(g(C.prenom)), disc: str(g(C.disc)),
+        hc1: num(g(C.hc1)), houi: num(g(C.houi)), hdem: num(g(C.hdem)), htot: num(g(C.htot)), nbAutre: num(g(C.nbAutre)),
+        hors: !!g(C.hors), nbMod: num(g(C.nbMod)), listes: listOf(g(C.listes)), garantId: gid, garantLbl: glbl || (gid ? 'Garant n° ' + gid : ''),
+        alerte: str(g(C.alerte)), statutFormule: str(g(C.statut)) };
+      p.mailKey = p.mail.toLowerCase();
+      p.personKey = SV.personKey(p.nom, p.prenom);
+      people.push(p);
+      if (gid) garants[gid] = p.garantLbl;
+    });
+    G.people = people; G.garants = garants;
+  }
+  function parseExam(cols) {
+    var E = CFG.e, out = {};
+    if (!cols || cols.__err) { G.examError = cols && cols.__err ? cols.__err : ''; G.exam = out; return; }
+    G.examError = '';
+    (cols.id || []).forEach(function (id, i) {
+      var g = function (c) { return cols[c] ? cols[c][i] : null; };
+      var mail = str(g(E.mail)).toLowerCase();
+      if (!mail) return;
+      var e = { id: id, statut: str(g(E.statut)), comm: str(g(E.comm)), par: str(g(E.par)), date: g(E.date) };
+      if (!out[mail] || id > out[mail].id) out[mail] = e;   // doublon de courriel : la ligne la plus récente
+    });
+    G.exam = out;
+  }
+  function chooseDefault() {
+    if (G.choice !== null && (G.choice === 'all' || G.choice === 'none' || G.garants[G.choice])) return;
+    var mem = lsGet(CFG.lsKey);
+    if (mem && (mem === 'all' || mem === 'none' || G.garants[mem])) { G.choice = mem; return; }
+    var dec = SV.norm(S().settings.decideur || ''), hit = '';
+    if (dec) Object.keys(G.garants).forEach(function (k) { if (!hit && SV.norm(G.garants[k]) === dec) hit = k; });
+    G.choice = hit || 'all';
+  }
+  function load(force) {
+    if (!available() || G.loading) return Promise.resolve();
+    if (!force && G.at && Date.now() - G.at < CFG.staleMs) return Promise.resolve();
+    G.loading = true; rerender();
+    var a = window.grist.docApi, t0 = Date.now();
+    var exam = a.fetchTable(CFG.exam).then(null, function (e) { return { __err: msg(e) }; });
+    return wt(Promise.all([a.fetchTable(CFG.synth), exam]), CFG.timeoutMs, 'lecture de ' + CFG.synth).then(function (r) {
+      parseSynth(r[0]); parseExam(r[1]); chooseDefault();
+      G.error = ''; G.at = Date.now();
+      log(G.people.length + ' personne(s) lue(s) dans ' + CFG.synth + ', ' + Object.keys(G.exam).length + ' examen(s) dans ' + CFG.exam + ' (' + (Date.now() - t0) + ' ms)' +
+        (G.examError ? ' ; ' + CFG.exam + ' illisible : ' + G.examError : ''), G.examError ? 'warn' : 'ok');
+    }).catch(function (e) {
+      G.error = msg(e);
+      log('lecture impossible (' + G.error + ')', 'warn');
+    }).then(function () { G.loading = false; rerender(); });
+  }
+
+  // ---------------- Écriture (Examens_garant seulement) ----------------
+  function setExam(p, statut, comm) {
+    if (!available()) return Promise.resolve();
+    var E = CFG.e, e = G.exam[p.mailKey], fields = {};
+    if (statut !== undefined) fields[E.statut] = statut;
+    if (comm !== undefined) fields[E.comm] = comm;
+    var act;
+    if (e) act = ['UpdateRecord', CFG.exam, e.id, fields];
+    else { fields[E.mail] = p.mail; if (fields[E.statut] === undefined) fields[E.statut] = CFG.statuts.todo; act = ['AddRecord', CFG.exam, null, fields]; }
+    G.busy[p.mailKey] = true; rerender();
+    return wt(window.grist.docApi.applyUserActions([act]), CFG.timeoutMs, 'écriture dans ' + CFG.exam).then(function () {
+      log(p.nom + ' ' + p.prenom + ' : ' + (statut !== undefined ? 'statut « ' + statut + ' »' : '') + (statut !== undefined && comm !== undefined ? ', ' : '') + (comm !== undefined ? 'commentaire enregistré' : ''), 'ok');
+      ui.toast(esc(p.nom + ' ' + p.prenom) + ' : ' + (statut !== undefined ? esc(statut) : 'commentaire enregistré'), 'ok', 2500);
+      return load(true);
+    }).catch(function (err) {
+      log('écriture refusée pour ' + p.nom + ' ' + p.prenom + ' (' + msg(err) + ')', 'err');
+      ui.toast('Examen non enregistré : ' + esc(msg(err)), 'err', 7000);
+    }).then(function () { delete G.busy[p.mailKey]; rerender(); });
+  }
+
+  // ---------------- Calculs ----------------
+  function statutOf(p) { var e = G.exam[p.mailKey]; return (e && e.statut) || p.statutFormule || CFG.statuts.todo; }
+  function isDone(p) { var s = statutOf(p); return s === CFG.statuts.ok || s === CFG.statuts.mod; }
+  function inScope(p) {
+    if (G.choice === 'none') return !p.garantId && (p.listes.length > 0 || !!p.alerte);
+    if (!p.listes.length) return false;
+    return G.choice === 'all' || String(p.garantId) === String(G.choice);
+  }
+  function hasListe(p, n) { return p.listes.some(function (l) { return str(l).slice(-1) === String(n); }); }
+  function filtered() {
+    var q = SV.norm(G.query);
+    var base = G.people.filter(inScope);
+    var counts = { all: base.length, todo: 0, done: 0, l1: 0, l2: 0, l3: 0 };
+    base.forEach(function (p) { if (isDone(p)) counts.done++; else counts.todo++; if (hasListe(p, 1)) counts.l1++; if (hasListe(p, 2)) counts.l2++; if (hasListe(p, 3)) counts.l3++; });
+    var list = base.filter(function (p) {
+      if (G.filter === 'todo' && isDone(p)) return false;
+      if (G.filter === 'done' && !isDone(p)) return false;
+      if (G.liste !== 'all' && !hasListe(p, G.liste.slice(1))) return false;
+      return !q || [p.nom, p.prenom, p.disc, p.mail].some(function (x) { return SV.norm(x).indexOf(q) !== -1; });
+    });
+    list.sort(function (a, b) {
+      var la = a.listes.length ? Math.min.apply(null, a.listes.map(function (l) { return +str(l).slice(-1) || 9; })) : 9;
+      var lb = b.listes.length ? Math.min.apply(null, b.listes.map(function (l) { return +str(l).slice(-1) || 9; })) : 9;
+      return la - lb || b.htot - a.htot || b.hdem - a.hdem || (SV.norm(a.nom + ' ' + a.prenom) < SV.norm(b.nom + ' ' + b.prenom) ? -1 : 1);
+    });
+    return { list: list, counts: counts };
+  }
+  /** Nombre de personnes « À examiner » du garant choisi (pastille de l'onglet). */
+  function badgeCount() {
+    if (!G.at || G.choice === null) return 0;
+    return G.people.filter(function (p) { return inScope(p) && !isDone(p); }).length;
+  }
+
+  // ---------------- Rendu ----------------
+  function listeBadges(p) {
+    return p.listes.map(function (l) {
+      var n = str(l).slice(-1), t = n === '1' ? 'Retenu(e) au-delà de ' + CFG.seuil + ' h (C1 + C2)' : n === '2' ? 'Rien de retenu pour plus de ' + CFG.seuil + ' h demandées en C2' : n === '3' ? 'Au moins un refus « Autre, à arbitrer par le garant »' : '';
+      return '<span class="gar-l gar-l' + esc(n) + '" title="' + esc(t) + '">' + esc(l) + '</span>';
+    }).join('');
+  }
+  function statutBadge(p) {
+    var s = statutOf(p), cls = s === CFG.statuts.ok ? 'ok' : s === CFG.statuts.mod ? 'mod' : 'todo', e = G.exam[p.mailKey];
+    var t = e && (e.par || e.date) ? 'Examiné' + (e.par ? ' par ' + e.par : '') + (e.date ? ' le ' + ui.fmtDate(tsOf(e.date)) : '') : 'Pas encore examiné';
+    return '<span class="gar-st gar-st-' + cls + '" title="' + esc(t) + '">' + esc(s) + '</span>' + (e && e.comm ? ' <span class="gar-comm" title="' + esc(e.comm) + '">✎</span>' : '');
+  }
+  function tsOf(v) {
+    if (v === null || v === undefined || v === '') return null;
+    if (Array.isArray(v) && v[0] === 'D') v = v[1];
+    if (typeof v === 'number') return v < 1e11 ? Math.round(v * 1000) : v;
+    var t = Date.parse(v); return isNaN(t) ? null : t;
+  }
+  function motifLabel(r) {
+    var D = SV.gristDecisions.state;
+    if (r.motifId && D.motifs) { var m = D.motifs.list.filter(function (x) { return x.id === r.motifId; })[0]; if (m) return m.libelle || m.code; }
+    return r.motifTxt || r.motifCode || '';
+  }
+  function detailHtml(p) {
+    var D = SV.gristDecisions.state, rows = (D.rows || []).filter(function (r) { return r.mail === p.mailKey; });
+    var oui = {};
+    (D.rows || []).forEach(function (r) { if (r.value === 'Oui') { var k = r.code + '|' + SV.normGroupe(r.groupe); oui[k] = (oui[k] || 0) + 1; } });
+    rows.sort(function (a, b) { return (a.value === b.value ? 0 : a.value === 'Oui' ? -1 : b.value === 'Oui' ? 1 : a.value === 'Non' ? -1 : 1) || (a.code < b.code ? -1 : 1); });
+    var h = '<div class="gar-detail-in">';
+    if (!rows.length) h += '<div class="muted small">Aucune ligne de Decisions_etat pour ce courriel dans la campagne en cours.</div>';
+    else {
+      h += '<table class="gar-mods"><thead><tr><th>Module</th><th>Libellé</th><th class="right">Durée</th><th>Décision</th><th>Motif</th><th>Décisionnaire</th><th>Le</th><th class="right" title="Oui enregistrés dans Grist sur ce module et ce groupe, toutes personnes confondues">Oui du groupe</th></tr></thead><tbody>';
+      rows.forEach(function (r) {
+        var cls = r.value === 'Oui' ? 't-ok' : r.value === 'Non' ? 't-ko' : 'muted';
+        h += '<tr><td class="b">' + esc(r.code) + (r.groupe ? ' <span class="muted">g' + esc(r.groupe) + '</span>' : '') + '</td>' +
+          '<td><div class="ellipsis" title="' + esc(r.libelle || '') + '">' + esc(r.libelle || '—') + '</div></td>' +
+          '<td class="right">' + (r.duree ? ui.fmtH(r.duree) + ' h' : '—') + '</td>' +
+          '<td><b class="' + cls + '">' + esc(r.value) + '</b></td>' +
+          '<td>' + (r.value === 'Non' ? esc(motifLabel(r)) : '') + '</td>' +
+          '<td>' + esc(r.auteur || '—') + '</td>' +
+          '<td class="nowrap">' + (r.ts ? esc(ui.fmtWhen(r.ts)) : '—') + '</td>' +
+          '<td class="right">' + (oui[r.code + '|' + SV.normGroupe(r.groupe)] || 0) + '</td></tr>';
+      });
+      h += '</tbody></table>';
+    }
+    var e = G.exam[p.mailKey];
+    if (e && e.comm) h += '<div class="gar-note"><b>Commentaire</b> : ' + esc(e.comm) + '</div>';
+    h += '<div class="gar-foot muted small">Les décisions se modifient pour l\'instant dans l\'onglet du module (ou par le décisionnaire). ' +
+      'Après une modification, passe la personne en « Modifié ».</div></div>';
+    return h;
+  }
+  function chip(group, key, label, n) {
+    var cur = group === 'f' ? G.filter : G.liste;
+    return '<button type="button" class="chip' + (cur === key ? ' active' : '') + '" data-action="gar-' + group + '" data-key="' + key + '">' + label + (n !== undefined ? '<span class="n">' + n + '</span>' : '') + '</button>';
+  }
+  function garantSelect() {
+    var ids = Object.keys(G.garants).sort(function (a, b) { return SV.norm(G.garants[a]) < SV.norm(G.garants[b]) ? -1 : 1; });
+    var opt = function (v, l) { return '<option value="' + esc(v) + '"' + (String(G.choice) === String(v) ? ' selected' : '') + '>' + esc(l) + '</option>'; };
+    var nNone = G.people.filter(function (p) { return !p.garantId && (p.listes.length || p.alerte); }).length;
+    return '<label class="gar-sel">Garant <select data-change="gar-choice" aria-label="Garant affiché">' +
+      ids.map(function (k) { return opt(k, G.garants[k]); }).join('') +
+      opt('all', 'Tous les garants') + opt('none', 'Sans garant (' + nNone + ')') + '</select></label>';
+  }
+
+  var view = {
+    render: function () {
+      var head = '<div class="page-head"><div><div class="page-title">Garant</div><div class="page-sub">Personnes signalées par la synthèse « Cas garant » : ' +
+        '<b>liste 1</b> retenue au-delà de ' + CFG.seuil + ' h (campagne 1 comprise), <b>liste 2</b> rien de retenu pour plus de ' + CFG.seuil + ' h demandées, ' +
+        '<b>liste 3</b> refus « à arbitrer par le garant ». Les disciplines hors seuil ne vont jamais en listes 1 et 2.</div></div>' +
+        (available() ? '<button type="button" class="btn" data-action="gar-reload"' + (G.loading ? ' disabled' : '') + '>' + (G.loading ? 'Lecture…' : 'Relire') + '</button>' : '') + '</div>';
+      if (!available()) return head + '<div class="card empty-state"><div class="title">Onglet réservé au widget Grist</div><div class="text">La vue Garant lit la synthèse « Cas garant » du document Grist. Elle n\'est disponible que lorsque les décisions partagées sont actives.</div></div>';
+      if (G.error) return head + '<div class="banner banner-err"><span>✗</span><span class="grow">Lecture de <b>' + esc(CFG.synth) + '</b> impossible : ' + esc(G.error) + '. Vérifie que la table existe dans ce document (page « Cas garant »).</span></div>';
+      if (!G.at) return head + '<div class="card empty-state"><div class="text">' + (G.loading ? 'Lecture de la synthèse…' : 'Synthèse pas encore lue.') + '</div></div>';
+      var r = filtered(), c = r.counts;
+      var h = head;
+      if (G.examError) h += '<div class="banner banner-warn"><span>⚠</span><span class="grow"><b>' + esc(CFG.exam) + '</b> illisible (' + esc(G.examError) + ') : les statuts affichés viennent de la synthèse et les boutons d\'examen ne fonctionneront pas.</span></div>';
+      h += '<div class="filterbar standalone">' + garantSelect() +
+        chip('f', 'todo', 'À examiner', c.todo) + chip('f', 'done', 'Examinés', c.done) + chip('f', 'all', 'Tous', c.all) +
+        '<span class="gar-sep"></span>' + chip('l', 'all', 'Toutes listes') + chip('l', 'l1', 'Liste 1', c.l1) + chip('l', 'l2', 'Liste 2', c.l2) + chip('l', 'l3', 'Liste 3', c.l3) +
+        '<input type="search" placeholder="Nom, prénom, discipline…" data-input="gar-q" value="' + esc(G.query) + '" style="margin-left:auto;width:260px" aria-label="Filtrer"></div>';
+      h += '<div class="card"><div class="table-scroll"><table class="tbl gar-table"><colgroup><col style="width:3%"><col style="width:17%"><col style="width:17%"><col style="width:11%"><col style="width:6%"><col style="width:6%"><col style="width:6%"><col style="width:7%"><col style="width:9%"><col style="width:18%"></colgroup><thead><tr>' +
+        '<th class="c-n c-first">#</th><th>Nom · prénom</th><th>Discipline</th><th>Listes</th>' +
+        '<th class="right" title="Heures acquises en campagne 1 (gel)">C1</th><th class="right" title="Heures retenues (Oui) en campagne 2">C2 Oui</th><th class="right" title="Heures demandées en campagne 2">C2 dem.</th><th class="right" title="C1 + C2 retenues">Total</th>' +
+        '<th>Examen</th><th></th></tr></thead><tbody>';
+      r.list.forEach(function (p, i) {
+        var open = !!G.open[p.mailKey], busy = !!G.busy[p.mailKey], done = isDone(p), s = statutOf(p);
+        var over = p.htot > CFG.seuil;
+        h += '<tr class="' + (open ? 'gar-open' : '') + '"><td class="c-n c-first">' + (i + 1) + '</td>' +
+          '<td><button type="button" class="linklike" data-action="gar-toggle" data-mail="' + esc(p.mailKey) + '" title="Voir les modules">' + (open ? '▾ ' : '▸ ') + '<b>' + esc(p.nom) + '</b> ' + esc(p.prenom) + '</button>' +
+          (p.alerte ? ' <span class="badge badge-homo" title="' + esc(p.alerte) + '">' + esc(p.alerte) + '</span>' : '') + '</td>' +
+          '<td><div class="ellipsis" title="' + esc(p.disc) + '">' + esc(S().settings.niceCase !== false ? ui.sentenceCase(p.disc) : p.disc) + '</div>' + (p.hors ? '<span class="muted small">hors seuil</span>' : '') + '</td>' +
+          '<td>' + listeBadges(p) + (G.choice === 'all' || G.choice === 'none' ? '<div class="muted small">' + esc(p.garantLbl || 'sans garant') + '</div>' : '') + '</td>' +
+          '<td class="num">' + ui.fmtH(p.hc1) + '</td><td class="num">' + ui.fmtH(p.houi) + '</td><td class="num">' + ui.fmtH(p.hdem) + '</td>' +
+          '<td class="num"><b class="' + (over ? 't-ko' : '') + '">' + ui.fmtH(p.htot) + '</b></td>' +
+          '<td>' + statutBadge(p) + '</td>' +
+          '<td class="c-act nowrap">' +
+          (done ? '<button type="button" class="btn btn-xs" data-action="gar-reopen" data-mail="' + esc(p.mailKey) + '"' + (busy ? ' disabled' : '') + ' title="Remettre « À examiner »">Rouvrir</button> '
+            : '<button type="button" class="btn btn-xs btn-primary" data-action="gar-ok" data-mail="' + esc(p.mailKey) + '"' + (busy ? ' disabled' : '') + ' title="Les décisions sont conformes : rien à changer">Confirmer</button> ' +
+              '<button type="button" class="btn btn-xs" data-action="gar-mod" data-mail="' + esc(p.mailKey) + '"' + (busy ? ' disabled' : '') + ' title="Des décisions ont été changées après examen">Modifié</button> ') +
+          '<button type="button" class="btn btn-xs" data-action="gar-note" data-mail="' + esc(p.mailKey) + '"' + (busy ? ' disabled' : '') + ' title="Commentaire d\'examen">Note</button> ' +
+          (S().source ? '<button type="button" class="btn btn-xs" data-action="open-drawer" data-key="' + esc(p.personKey) + '" title="Fiche individuelle (fichier source)">Fiche</button>' : '') +
+          '</td></tr>';
+        if (open) h += '<tr class="gar-detail"><td></td><td colspan="9">' + detailHtml(p) + '</td></tr>';
+        if (s && !done && s !== CFG.statuts.todo) { /* statut inconnu : affiché tel quel */ }
+      });
+      h += '</tbody></table></div>' + (r.list.length ? '' : '<div class="empty-state small">' + (c.all ? 'Aucune personne pour ce filtre.' : 'Aucune personne signalée pour ce garant.') + '</div>') +
+        '<div class="tbl-footer"><span class="muted small">Synthèse lue le ' + esc(ui.fmtWhen(G.at)) + ' · ' + r.list.length + ' / ' + c.all + ' affiché(s)</span></div></div>';
+      return h;
+    },
+    after: function () { if (available() && !G.loading && (!G.at || Date.now() - G.at > CFG.staleMs)) load(false); },
+    onAction: function (action, el) {
+      var p = el.dataset.mail ? G.people.filter(function (x) { return x.mailKey === el.dataset.mail; })[0] : null;
+      switch (action) {
+        case 'gar-reload': load(true); return true;
+        case 'gar-f': G.filter = el.dataset.key; ui.render(); return true;
+        case 'gar-l': G.liste = el.dataset.key; ui.render(); return true;
+        case 'gar-toggle': if (p) { G.open[p.mailKey] = !G.open[p.mailKey]; ui.render(); } return true;
+        case 'gar-ok': if (p) setExam(p, CFG.statuts.ok); return true;
+        case 'gar-mod': if (p) setExam(p, CFG.statuts.mod); return true;
+        case 'gar-reopen': if (p) setExam(p, CFG.statuts.todo); return true;
+        case 'gar-note':
+          if (!p) return true;
+          var cur = G.exam[p.mailKey] ? G.exam[p.mailKey].comm : '';
+          ui.prompt('Commentaire d\'examen · ' + p.nom + ' ' + p.prenom, 'Commentaire (visible par l\'équipe dans ' + CFG.exam + ')', cur).then(function (v) {
+            if (v === null || v === undefined || v === false) return;
+            if (str(v) === str(cur)) return;
+            setExam(p, undefined, str(v));
+          });
+          return true;
+      }
+      return false;
+    },
+    onChange: function (name, el) {
+      if (name === 'gar-choice') { G.choice = el.value; lsSet(CFG.lsKey, el.value); G.open = {}; ui.render(); return true; }
+      return false;
+    },
+    onInput: function (name, el) { if (name === 'gar-q') { G.query = el.value; deb(); } }
+  };
+  var deb = SV.debounce(function () { ui.render(function () { ui.refocus('[data-input="gar-q"]'); }); }, 300);
+
+  ui.views.garant = view;
+  function ensure() { if (available() && !G.tried) { G.tried = true; load(false); } }
+  SV.garant = { CFG: CFG, state: G, available: available, load: load, ensure: ensure, badgeCount: badgeCount };
+})(SV);
+
 /* ===== 36-grist-bridge.js ===== */
 /* Branchement du Vérificateur dans un document Grist (widget personnalisé), en lecture seule.
  *
@@ -11853,7 +12199,8 @@ var SV = (function (g) {
       code: str(get(C.code)).replace(/\.0+$/, ''), session: str(get(C.session)).replace(/\.0+$/, ''), groupe: str(get(C.groupe)).replace(/\.0+$/, ''),
       decision: str(get(C.decision)), motifId: typeof mid === 'number' ? mid : null, motifTxt: typeof mid === 'string' ? mid : '',
       origine: str(get(C.origine)), version: Number(get(C.version)) || 0, auteur: str(get(C.auteur)), auteurMail: str(get(C.auteurMail)).toLowerCase(),
-      ts: tsOf(get(C.horo)), campagne: str(get(C.campagne)) };
+      ts: tsOf(get(C.horo)), campagne: str(get(C.campagne)),
+      libelle: str(get(C.libelle)), duree: Number(get(C.duree)) || 0, offreur: str(get(C.offreur)) }; // v4.0.0-beta.2 : détail de la vue Garant
     r.personKey = SV.personKey(r.nom, r.prenom);
     r.key = SV.decisionKey(r.personKey, r.code);
     r.motifCode = r.motifId && D.motifs ? (D.motifs.byRow[r.motifId] || '') : (r.motifTxt ? r.motifTxt.toUpperCase() : '');

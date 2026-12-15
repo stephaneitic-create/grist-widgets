@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: https://grist.numerique.gouv.fr https://docs.getgrist.com; worker-src blob:; child-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://grist.numerique.gouv.fr https://docs.getgrist.com; font-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vérificateur SOFIA v4.0.0-beta.2 — EAFC Créteil</title>
+<title>Vérificateur SOFIA v4.0.0-beta.3 — EAFC Créteil</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
 <style>
 /* Vérificateur SOFIA v3.1 — feuille de style unique (palette héritée de la v2, polices système, aucune ressource distante) */
@@ -713,7 +713,8 @@ body.sv-recalcul .seg[data-key] button{opacity:.4;cursor:progress}
 .gar-mods{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
 .gar-mods th{font-weight:600;color:var(--muted);text-align:left;padding:4px 6px;border-bottom:1px solid #e3e7ec}
 .gar-mods td{padding:4px 6px;border-bottom:1px solid #eef1f4;vertical-align:top}
-.gar-mods th:nth-child(1){width:12%}.gar-mods th:nth-child(2){width:30%}.gar-mods th:nth-child(3){width:7%}.gar-mods th:nth-child(4){width:8%}.gar-mods th:nth-child(5){width:16%}.gar-mods th:nth-child(6){width:12%}.gar-mods th:nth-child(7){width:8%}.gar-mods th:nth-child(8){width:7%}
+.gar-mods th:nth-child(1){width:10%}.gar-mods th:nth-child(2){width:24%}.gar-mods th:nth-child(3){width:6%}.gar-mods th:nth-child(4){width:7%}.gar-mods th:nth-child(5){width:14%}.gar-mods th:nth-child(6){width:11%}.gar-mods th:nth-child(7){width:9%}.gar-mods th:nth-child(8){width:6%}.gar-mods th:nth-child(9){width:13%}
+.gar-oui{color:var(--ok)}.gar-non{color:var(--ko)}
 .gar-note{margin-top:8px;font-size:12.5px}.gar-foot{margin-top:8px}
 </style>
 </head>
@@ -724,7 +725,7 @@ body.sv-recalcul .seg[data-key] button{opacity:.4;cursor:progress}
   <div class="banner-wrap" role="img" aria-label="EAFC Créteil — École Académique de la Formation Continue"><div class="banner-left"></div></div>
   <div class="appbar">
     <span class="appbar-title">Vérificateur des candidatures SOFIA</span>
-    <span class="appbar-meta" title="Version 4.0.0-beta.2 · traitement 100 % local, aucune connexion requise">v4.0.0-beta.2 · 100 % local</span>
+    <span class="appbar-meta" title="Version 4.0.0-beta.3 · traitement 100 % local, aucune connexion requise">v4.0.0-beta.3 · 100 % local</span>
   </div>
 </header>
 
@@ -787,7 +788,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '4.0.0-beta.2';
+  g.SV.VERSION = g.SV.VERSION || '4.0.0-beta.3';
   g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
@@ -3756,7 +3757,7 @@ var SV = (function (g) {
  * Fonctionne dans la page, dans le Web Worker et sous Node (tests) : `globalThis` existe partout. */
 var SV = (function (g) {
   g.SV = g.SV || {};
-  g.SV.VERSION = g.SV.VERSION || '4.0.0-beta.2';
+  g.SV.VERSION = g.SV.VERSION || '4.0.0-beta.3';
   g.SV.MODEL_VERSION = 4; // 4 (v3.2.0-pre-alpha6.3) : date de préinscription CI (R2) ; 3 (v3.2.0-pre-alpha6) : annuaire courriel, discipline, UAI par personne (rattachement des lignes sans courriel) // version du modèle compact stocké en base : incrémenter si sa structure change (2 : colonnes groupe / préinscriptions de « Liste des dispositifs », v3.1.1)
   return g.SV;
 })(globalThis);
@@ -6737,7 +6738,8 @@ var SV = (function (g) {
   /** Statuts techniques, hors menu : jamais choisis à la main. */
   var TECHNIQUES = {
     A_VERIFIER: 'À vérifier (aucune condition calculée)',
-    NC: 'Motif absent dans Grist (modifié hors du Vérificateur ?) : touche R pour le choisir' // v3.2.0-pre-alpha6.3 (C14)
+    NC: 'Motif absent dans Grist (modifié hors du Vérificateur ?) : touche R pour le choisir', // v3.2.0-pre-alpha6.3 (C14)
+    ARBITRAGE_GARANT: 'Arbitrage du garant' // v4.0.0-beta.3 : posé par l'onglet Garant, jamais proposé dans le menu R
   };
   var CALC_ORDER = ['FERMEE', 'FSTP_PREPA', 'QUOTA', 'PRIO_AILLEURS', 'COMPLET'];
 
@@ -11190,8 +11192,10 @@ var SV = (function (g) {
  *   - Decisions_etat_summary_Courriel (page « Cas garant ») : une ligne par personne, listes 1 / 2 / 3, garant, alerte de rattachement ;
  *   - Examens_garant : statut de l'examen (À examiner, Confirmé, Modifié) et commentaire, par courriel ;
  *   - le détail des modules de chaque personne vient des lignes de Decisions_etat déjà lues par le module 37 (aucune lecture en plus).
- * Écriture : uniquement dans Examens_garant (Statut, Commentaire). Examine_par et Date_examen sont posés par Grist (formules déclencheurs).
- * Le garant ne modifie pas encore les décisions depuis cet onglet : la règle (action directe tracée ou proposition) reste à trancher.
+ * Écriture : Examens_garant (Statut, Commentaire ; Examine_par et Date_examen posés par Grist, formules déclencheurs).
+ * v4.0.0-beta.3 : arbitrage du garant. Dans le détail d'une personne, « Retenir » / « Refuser » changent la décision d'un module
+ * (module 37, arbitrer) : relecture de la ligne, refus si un collègue a écrit entre-temps, Non avec le motif « Arbitrage du garant »,
+ * journal « arbitrage garant » avec la décision d'avant. L'examen passe ensuite en « Modifié ».
  * Le garant affiché est choisi dans la liste (mémorisé sur ce poste) ; par défaut, celui dont le nom est le décisionnaire des Réglages.
  * Les identifiants de tables et de colonnes sont dans CFG. */
 (function (SV) {
@@ -11210,7 +11214,7 @@ var SV = (function (g) {
 
   var G = {
     tried: false, loading: false, error: '', at: null, people: [], garants: {}, exam: {}, choice: null,
-    filter: 'todo', liste: 'all', query: '', open: {}, busy: {}
+    filter: 'todo', liste: 'all', query: '', open: {}, busy: {}, arb: {}
   };
 
   // ---------------- Outils ----------------
@@ -11328,6 +11332,34 @@ var SV = (function (g) {
     }).then(function () { delete G.busy[p.mailKey]; rerender(); });
   }
 
+
+  // ---------------- Arbitrage (v4.0.0-beta.3) ----------------
+  function arbitrer(p, row, val) {
+    var D = SV.gristDecisions.state, nOui = 0;
+    (D.rows || []).forEach(function (r) { if (r.value === 'Oui' && r.code === row.code && SV.normGroupe(r.groupe) === SV.normGroupe(row.groupe)) nOui++; });
+    var avant = row.value + (row.value === 'Non' && row.motifCode ? ' (' + (SV.motifLibelle(row.motifCode) || row.motifCode) + ')' : '');
+    var html = '<p><b>' + esc(p.nom + ' ' + p.prenom) + '</b> · module <b>' + esc(row.code) + '</b> ' + esc(row.libelle || '') + '</p>' +
+      '<p>Décision actuelle : <b>' + esc(avant) + '</b>' + (row.auteur ? ', prise par ' + esc(row.auteur) : '') + '.<br>Nouvelle décision : <b>' + esc(val) + '</b>' +
+      (val === 'Non' ? ', motif « Arbitrage du garant »' : '') + '.</p>' +
+      (val === 'Oui' ? '<p class="small">Oui déjà enregistrés sur ce module et ce groupe : <b>' + nOui + '</b>. Vérifie qu\'il reste une place.</p>' : '') +
+      '<p class="small muted">La décision est écrite dans Grist au titre de l\'arbitrage du garant. Le journal garde la décision d\'avant et son auteur ; ' +
+      'le décisionnaire verra la nouvelle décision dans son module à la prochaine synchronisation. L\'examen passera en « Modifié ».</p>';
+    ui.modal({ title: 'Arbitrage du garant', html: html, buttons: [{ label: 'Annuler', value: false, cls: 'btn-neutral' }, { label: val === 'Oui' ? 'Retenir' : 'Refuser', value: true, cls: 'btn-primary' }] }).then(function (ok) {
+      if (!ok) return;
+      G.arb[row.id] = true; rerender();
+      SV.gristDecisions.arbitrer(row.id, val, row.version).then(function (res) {
+        ui.toast(esc(p.nom + ' ' + p.prenom) + ' · ' + esc(row.code) + ' : ' + esc(res.avant) + ' → <b>' + esc(res.apres) + '</b> (arbitrage du garant)', 'ok', 5000);
+        var e = G.exam[p.mailKey];
+        if (!e || e.statut !== CFG.statuts.mod) return setExam(p, CFG.statuts.mod);
+        return load(true);
+      }, function (err) {
+        if (err && err.conflict) ui.toast('Rien n\'a été écrit : ' + esc(msg(err)) + '. Relis la ligne avant de trancher.', 'warn', 8000);
+        else ui.toast('Arbitrage non enregistré : ' + esc(msg(err)), 'err', 8000);
+        log('arbitrage non écrit pour ' + p.nom + ' ' + p.prenom + ' (' + row.code + ') : ' + msg(err), err && err.conflict ? 'warn' : 'err');
+      }).then(function () { delete G.arb[row.id]; rerender(); });
+    });
+  }
+
   // ---------------- Calculs ----------------
   function statutOf(p) { var e = G.exam[p.mailKey]; return (e && e.statut) || p.statutFormule || CFG.statuts.todo; }
   function isDone(p) { var s = statutOf(p); return s === CFG.statuts.ok || s === CFG.statuts.mod; }
@@ -11392,9 +11424,12 @@ var SV = (function (g) {
     var h = '<div class="gar-detail-in">';
     if (!rows.length) h += '<div class="muted small">Aucune ligne de Decisions_etat pour ce courriel dans la campagne en cours.</div>';
     else {
-      h += '<table class="gar-mods"><thead><tr><th>Module</th><th>Libellé</th><th class="right">Durée</th><th>Décision</th><th>Motif</th><th>Décisionnaire</th><th>Le</th><th class="right" title="Oui enregistrés dans Grist sur ce module et ce groupe, toutes personnes confondues">Oui du groupe</th></tr></thead><tbody>';
+      h += '<table class="gar-mods"><thead><tr><th>Module</th><th>Libellé</th><th class="right">Durée</th><th>Décision</th><th>Motif</th><th>Décisionnaire</th><th>Le</th><th class="right" title="Oui enregistrés dans Grist sur ce module et ce groupe, toutes personnes confondues">Oui du groupe</th><th>Arbitrage</th></tr></thead><tbody>';
       rows.forEach(function (r) {
         var cls = r.value === 'Oui' ? 't-ok' : r.value === 'Non' ? 't-ko' : 'muted';
+        var arbNon = r.value === 'Non' && r.motifCode === 'ARBITRAGE_GARANT', bz = G.arb[r.id] ? ' disabled' : '';
+        var btns = (r.value !== 'Oui' ? '<button type="button" class="btn btn-xs gar-oui" data-action="gar-arb" data-row="' + r.id + '" data-value="Oui" data-mail="' + esc(p.mailKey) + '"' + bz + ' title="Arbitrage du garant : passer en Oui">Retenir</button> ' : '') +
+          (!arbNon ? '<button type="button" class="btn btn-xs gar-non" data-action="gar-arb" data-row="' + r.id + '" data-value="Non" data-mail="' + esc(p.mailKey) + '"' + bz + ' title="Arbitrage du garant : passer en Non, motif « Arbitrage du garant »">Refuser</button>' : '');
         h += '<tr><td class="b">' + esc(r.code) + (r.groupe ? ' <span class="muted">g' + esc(r.groupe) + '</span>' : '') + '</td>' +
           '<td><div class="ellipsis" title="' + esc(r.libelle || '') + '">' + esc(r.libelle || '—') + '</div></td>' +
           '<td class="right">' + (r.duree ? ui.fmtH(r.duree) + ' h' : '—') + '</td>' +
@@ -11402,14 +11437,15 @@ var SV = (function (g) {
           '<td>' + (r.value === 'Non' ? esc(motifLabel(r)) : '') + '</td>' +
           '<td>' + esc(r.auteur || '—') + '</td>' +
           '<td class="nowrap">' + (r.ts ? esc(ui.fmtWhen(r.ts)) : '—') + '</td>' +
-          '<td class="right">' + (oui[r.code + '|' + SV.normGroupe(r.groupe)] || 0) + '</td></tr>';
+          '<td class="right">' + (oui[r.code + '|' + SV.normGroupe(r.groupe)] || 0) + '</td>' +
+          '<td class="nowrap">' + btns + '</td></tr>';
       });
       h += '</tbody></table>';
     }
     var e = G.exam[p.mailKey];
     if (e && e.comm) h += '<div class="gar-note"><b>Commentaire</b> : ' + esc(e.comm) + '</div>';
-    h += '<div class="gar-foot muted small">Les décisions se modifient pour l\'instant dans l\'onglet du module (ou par le décisionnaire). ' +
-      'Après une modification, passe la personne en « Modifié ».</div></div>';
+    h += '<div class="gar-foot muted small"><b>Retenir</b> et <b>Refuser</b> changent la décision dans Grist au titre de l\'arbitrage du garant : ' +
+      'le refus porte le motif « Arbitrage du garant », le journal garde la décision d\'avant et son auteur, et l\'examen passe en « Modifié ».</div></div>';
     return h;
   }
   function chip(group, key, label, n) {
@@ -11441,7 +11477,7 @@ var SV = (function (g) {
         chip('f', 'todo', 'À examiner', c.todo) + chip('f', 'done', 'Examinés', c.done) + chip('f', 'all', 'Tous', c.all) +
         '<span class="gar-sep"></span>' + chip('l', 'all', 'Toutes listes') + chip('l', 'l1', 'Liste 1', c.l1) + chip('l', 'l2', 'Liste 2', c.l2) + chip('l', 'l3', 'Liste 3', c.l3) +
         '<input type="search" placeholder="Nom, prénom, discipline…" data-input="gar-q" value="' + esc(G.query) + '" style="margin-left:auto;width:260px" aria-label="Filtrer"></div>';
-      h += '<div class="card"><div class="table-scroll"><table class="tbl gar-table"><colgroup><col style="width:3%"><col style="width:17%"><col style="width:17%"><col style="width:11%"><col style="width:6%"><col style="width:6%"><col style="width:6%"><col style="width:7%"><col style="width:9%"><col style="width:18%"></colgroup><thead><tr>' +
+      h += '<div class="card"><div class="table-scroll"><table class="tbl gar-table"><colgroup><col style="width:3%"><col style="width:16%"><col style="width:15%"><col style="width:10%"><col style="width:5.5%"><col style="width:6%"><col style="width:6%"><col style="width:6%"><col style="width:10%"><col style="width:22.5%"></colgroup><thead><tr>' +
         '<th class="c-n c-first">#</th><th>Nom · prénom</th><th>Discipline</th><th>Listes</th>' +
         '<th class="right" title="Heures acquises en campagne 1 (gel)">C1</th><th class="right" title="Heures retenues (Oui) en campagne 2">C2 Oui</th><th class="right" title="Heures demandées en campagne 2">C2 dem.</th><th class="right" title="C1 + C2 retenues">Total</th>' +
         '<th>Examen</th><th></th></tr></thead><tbody>';
@@ -11481,6 +11517,13 @@ var SV = (function (g) {
         case 'gar-ok': if (p) setExam(p, CFG.statuts.ok); return true;
         case 'gar-mod': if (p) setExam(p, CFG.statuts.mod); return true;
         case 'gar-reopen': if (p) setExam(p, CFG.statuts.todo); return true;
+        case 'gar-arb':
+          if (!p) return true;
+          var rid = +el.dataset.row, val = el.dataset.value, D = SV.gristDecisions.state;
+          var row = (D.rows || []).filter(function (x) { return x.id === rid; })[0];
+          if (!row) { ui.toast('Ligne introuvable : clique sur Relire', 'warn'); return true; }
+          arbitrer(p, row, val);
+          return true;
         case 'gar-note':
           if (!p) return true;
           var cur = G.exam[p.mailKey] ? G.exam[p.mailKey].comm : '';
@@ -12048,7 +12091,8 @@ var SV = (function (g) {
     m: { code: 'Code', libelle: 'Libelle', ordre: 'Ordre', actif: 'Actif' },
     k: { nom: 'Nom', prenom: 'Prenom', mail: 'Courriel', comm: 'Commentaire' },
     campagne: 'C2',
-    choix: { creation: 'création', modification: 'modification', calcule: 'calculé', saisi: 'saisi' },
+    choix: { creation: 'création', modification: 'modification', calcule: 'calculé', saisi: 'saisi', arbitrage: 'arbitrage garant' },
+    arbitrage: { motif: 'ARBITRAGE_GARANT' }, // v4.0.0-beta.3 : onglet Garant
     batch: 200, restCodes: 20, pollMs: 30000, safetyPollMs: 120000, journalMs: 300000, retryMs: 30000, horsTolMs: 15000, persistMs: 300000,
     queueKey: 'grist-queue', timeoutMs: 20000
   };
@@ -12056,7 +12100,8 @@ var SV = (function (g) {
   var ALIAS = {
     QUOTA: ['quota atteint', 'heures deja attribuees', 'quota'], COMPLET: ['groupe complet', 'complet'], PRIO_AILLEURS: ['prioritaire ailleurs', 'prio ailleurs'],
     FSTP_PREPA: ['fstp ou prepa concours', 'fstp prepa'], FERMEE: ['formation fermee ou annulee', 'fermee'], NON_ELIGIBLE: ['public non eligible', 'non eligible'],
-    AUTRE_GARANT: ['autre a arbitrer par le garant', 'autre garant', 'autre']
+    AUTRE_GARANT: ['autre a arbitrer par le garant', 'autre garant', 'autre'],
+    ARBITRAGE_GARANT: ['arbitrage du garant', 'arbitrage garant'] // v4.0.0-beta.3
   };
 
   var D = {
@@ -12167,7 +12212,8 @@ var SV = (function (g) {
   function applyMotifsToMenu(list, local) {
     if (!SV.MOTIFS || !list.length) return;
     var byCode = {}; local.forEach(function (x) { byCode[x.code] = x; });
-    var act = list.filter(function (r) { return r.actif; }).sort(function (a, b) { return a.ordre - b.ordre; });
+    var act = list.filter(function (r) { return r.actif && r.local !== CFG.arbitrage.motif; }).sort( // v4.0.0-beta.3 : l'arbitrage du garant n'est jamais dans le menu R
+      function (a, b) { return a.ordre - b.ordre; });
     var neu = act.map(function (r, i) {
       var base = byCode[r.local];
       return { code: r.local, libelle: r.libelle || (base ? base.libelle : r.code), menu: i + 1, origine: base ? base.origine : 'saisi', grist: r.id };
@@ -12200,7 +12246,7 @@ var SV = (function (g) {
       decision: str(get(C.decision)), motifId: typeof mid === 'number' ? mid : null, motifTxt: typeof mid === 'string' ? mid : '',
       origine: str(get(C.origine)), version: Number(get(C.version)) || 0, auteur: str(get(C.auteur)), auteurMail: str(get(C.auteurMail)).toLowerCase(),
       ts: tsOf(get(C.horo)), campagne: str(get(C.campagne)),
-      libelle: str(get(C.libelle)), duree: Number(get(C.duree)) || 0, offreur: str(get(C.offreur)) }; // v4.0.0-beta.2 : détail de la vue Garant
+      libelle: str(get(C.libelle)), duree: Number(get(C.duree)) || 0, offreur: str(get(C.offreur)), disc: str(get(C.disc)) }; // v4.0.0-beta.2/3 : vue Garant
     r.personKey = SV.personKey(r.nom, r.prenom);
     r.key = SV.decisionKey(r.personKey, r.code);
     r.motifCode = r.motifId && D.motifs ? (D.motifs.byRow[r.motifId] || '') : (r.motifTxt ? r.motifTxt.toUpperCase() : '');
@@ -12593,6 +12639,55 @@ var SV = (function (g) {
     return 'depots';
   }
 
+
+  // ---------------- Arbitrage du garant (v4.0.0-beta.3) ----------------
+  /** Décision changée par le garant depuis l'onglet Garant. La ligne est relue juste avant : si sa version a bougé depuis
+   *  ce que le garant a vu, rien n'est écrit (erreur .conflict). Sinon, dans une seule action Grist : mise à jour de
+   *  Decisions_etat (version + 1) et ligne de journal « arbitrage garant » avec la décision d'avant.
+   *  Un Non porte le motif ARBITRAGE_GARANT, lu dans Motifs_refus même décoché (Actif = faux : absent du menu R). */
+  function motifArbitrage() {
+    if (!D.motifs) return null;
+    return D.motifs.list.filter(function (m) { return m.local === CFG.arbitrage.motif || str(m.code).toUpperCase() === CFG.arbitrage.motif; })[0] || null;
+  }
+  function arbitrer(rowId, value, versionVue) {
+    if (!D.on) return Promise.reject(new Error('décisions partagées inactives'));
+    if (value !== 'Oui' && value !== 'Non') return Promise.reject(new Error('décision inconnue : ' + value));
+    var r0 = D.rows.filter(function (r) { return r.id === rowId; })[0];
+    if (!r0) return Promise.reject(new Error('ligne introuvable dans ' + CFG.t.etat));
+    var mot = value === 'Non' ? motifArbitrage() : null;
+    if (value === 'Non' && !mot) return Promise.reject(new Error('motif ' + CFG.arbitrage.motif + ' absent de ' + CFG.t.motifs));
+    return fetchFresh([r0.code]).then(function (fresh) {
+      mergeFresh([r0.code], fresh);
+      var r = fresh.filter(function (x) { return x.id === rowId; })[0];
+      if (!r) throw new Error('ligne retirée de Grist entre-temps');
+      if (r.version !== versionVue) {
+        var ec = new Error((r.auteur || 'un collègue') + ' a écrit ' + r.value + ' entre-temps (version ' + r.version + ')');
+        ec.conflict = { auteur: r.auteur, value: r.value, version: r.version, ts: r.ts }; throw ec;
+      }
+      var C = CFG.c, T = CFG.t, mt = D.schema[T.etat].cols[C.motif], motifIsRef = !(mt.type && !/^Ref:/.test(mt.type)), f = {};
+      f[C.decision] = value;
+      f[C.motif] = value === 'Non' ? (motifIsRef ? mot.id : mot.libelle) : (motifIsRef ? 0 : '');
+      f[C.origine] = value === 'Non' ? choice(T.etat, 'origine', CFG.choix.saisi) : null;
+      f[C.version] = r.version + 1;
+      var actions = [['UpdateRecord', T.etat, r.id, filterFields(T.etat, f)]];
+      if (D.schema[T.journal]) {
+        var j = Object.assign({}, f);
+        j[C.cle] = r.cle; j[C.mail] = r.mail; j[C.nom] = r.nom; j[C.prenom] = r.prenom; j[C.code] = r.code;
+        j[C.session] = r.session; j[C.groupe] = r.groupe; j[C.duree] = r.duree || null; j[C.campagne] = r.campagne || CFG.campagne;
+        j[C.disc] = r.disc; j[C.libelle] = r.libelle; j[C.offreur] = r.offreur;
+        j[C.operation] = choice(T.journal, 'operation', CFG.choix.arbitrage);
+        j[C.avant] = r.decision; j[C.vue] = r.version;
+        actions.push(['AddRecord', T.journal, null, filterFields(T.journal, j)]);
+      }
+      log('arbitrage du garant : ' + r.nom + ' ' + r.prenom + ' (' + r.code + ') ' + r.value + ' → ' + value + ' v' + (r.version + 1) + ', décision précédente de ' + (r.auteur || '?'), 'info');
+      return wt(api().applyUserActions(actions), 60000, 'écriture dans Grist').then(function () {
+        log('arbitrage enregistré par Grist : ' + r.nom + ' ' + r.prenom + ' (' + r.code + ') → ' + value, 'ok');
+        scheduleRead(800);
+        return { avant: r.value, apres: value, version: r.version + 1, auteur: r.auteur };
+      });
+    });
+  }
+
   // ---------------- Interface ----------------
   function counts() {
     var c = { pending: 0, conflict: 0, motif: 0, error: 0, offline: 0 };
@@ -12683,7 +12778,7 @@ var SV = (function (g) {
 
   SV.gristDecisions = {
     CFG: CFG, state: D, start: start, notify: notify, isOn: function () { return D.on; }, localChanged: localChanged, seedLive: seedLive, flush: flush, readEtat: readEtat, readJournal: readJournal,
-    bannersHtml: bannersHtml, lineHtml: lineHtml, motifSendable: function (code) { return !!motifRef(code); }, pendingFor: function (key) { return qGet(key); }, horsGrist: horsGrist
+    bannersHtml: bannersHtml, lineHtml: lineHtml, arbitrer: arbitrer, motifArbitrage: motifArbitrage, motifSendable: function (code) { return !!motifRef(code); }, pendingFor: function (key) { return qGet(key); }, horsGrist: horsGrist
   };
 })(SV);
 /* ===== 38-ui-garde-fous.js ===== */
